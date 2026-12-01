@@ -392,6 +392,22 @@ namespace DeepLTests.Offline {
     }
 
     [Fact]
+    public async Task ParsesResponseLargerThanReadBuffer() {
+      // The response stream is read in 16 KB blocks; the first translation's fields lie before the final block.
+      var longText = new string('a', 40_000);
+      Expect(HttpMethod.Post, "v2/translate")
+            .RespondJson(
+                  "{\"translations\":[{\"detected_source_language\":\"EN\",\"text\":\"Hallo\",\"billed_characters\":5," +
+                  "\"model_type_used\":\"quality_optimized\",\"tag_handling_version\":\"v2\"}," +
+                  "{\"detected_source_language\":\"EN\",\"text\":\"" + longText + "\",\"billed_characters\":7," +
+                  "\"model_type_used\":\"quality_optimized\",\"tag_handling_version\":\"v2\"}]}");
+      var results = await CreateClient().TranslateTextAsync(new[] { "Hello", "World" }, null, "DE");
+      Assert.Equal(new[] { "v2", "v2" }, results.Select(result => result.TagHandlingVersion));
+      Assert.Equal(new[] { "Hallo", longText }, results.Select(result => result.Text));
+      Assert.Equal(new long[] { 5, 7 }, results.Select(result => result.BilledCharacters));
+    }
+
+    [Fact]
     public async Task ParsesResult() {
       ExpectJsonFields(
                   HttpMethod.Post,

@@ -9,6 +9,18 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace DeepL.Internal {
+  internal static class LenientJsonReader {
+    /// <summary>
+    ///   Skips the current value. <c>Skip()</c> throws whenever the reader holds only part of a streamed response, even
+    ///   for a single token; System.Text.Json buffers the whole value before calling a converter, so TrySkip() succeeds.
+    /// </summary>
+    internal static void SkipValue(this ref Utf8JsonReader reader) {
+      if (!reader.TrySkip()) {
+        throw new JsonException("Incomplete JSON value");
+      }
+    }
+  }
+
   /// <summary>
   ///   Reads an optional ISO 8601 timestamp, returning null instead of throwing when the value is missing or has an
   ///   unexpected format, so that one unexpected field does not fail the whole response. Values without a time zone
@@ -20,7 +32,7 @@ namespace DeepL.Internal {
         return value.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(value, DateTimeKind.Utc) : value;
       }
 
-      reader.Skip();
+      reader.SkipValue();
       return null;
     }
 
@@ -48,7 +60,7 @@ namespace DeepL.Internal {
         result = parsed;
       }
 
-      reader.Skip();
+      reader.SkipValue();
       return result;
     }
 
@@ -124,7 +136,7 @@ namespace DeepL.Internal {
   internal sealed class LenientBoolConverter : JsonConverter<bool> {
     public override bool Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {
       var result = reader.TokenType == JsonTokenType.True;
-      reader.Skip();
+      reader.SkipValue();
       return result;
     }
 
@@ -136,7 +148,7 @@ namespace DeepL.Internal {
   internal sealed class LenientStringConverter : JsonConverter<string?> {
     public override string? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {
       var result = reader.TokenType == JsonTokenType.String ? reader.GetString() : null;
-      reader.Skip();
+      reader.SkipValue();
       return result;
     }
 
@@ -151,7 +163,7 @@ namespace DeepL.Internal {
         return JsonSerializer.Deserialize<T>(ref reader, options);
       }
 
-      reader.Skip();
+      reader.SkipValue();
       return null;
     }
 
@@ -166,7 +178,7 @@ namespace DeepL.Internal {
   internal sealed class LenientArrayConverter<T> : JsonConverter<T[]> where T : class {
     public override T[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {
       if (reader.TokenType != JsonTokenType.StartArray) {
-        reader.Skip();
+        reader.SkipValue();
         return Array.Empty<T>();
       }
 
@@ -178,7 +190,7 @@ namespace DeepL.Internal {
             result.Add(item);
           }
         } else {
-          reader.Skip();
+          reader.SkipValue();
         }
       }
 
@@ -197,7 +209,7 @@ namespace DeepL.Internal {
     public override string[] Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {
       var result = new List<string>();
       if (reader.TokenType != JsonTokenType.StartArray) {
-        reader.Skip();
+        reader.SkipValue();
         return result.ToArray();
       }
 
@@ -205,7 +217,7 @@ namespace DeepL.Internal {
         if (reader.TokenType == JsonTokenType.String) {
           result.Add(reader.GetString()!);
         } else {
-          reader.Skip();
+          reader.SkipValue();
         }
       }
 

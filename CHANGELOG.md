@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- `TranslateTextAsync()` and other methods no longer throw `DeepLException: Failed to deserialize JSON in received
+  response` when the response is larger than about 16 KB and contains fields such as `tag_handling_version`
+  (regression in 1.23.0).
+  - Thanks to [rlv-dan](https://github.com/rlv-dan) for the report in [#82](https://github.com/DeepL/deepl-dotnet/issues/82)
 
 ## [2.0.0] - 2026-11-24
 TL;DR: this release has breaking changes. See [Upgrading to 2.0.0](upgrading_to_v2.md) for how to adapt.
