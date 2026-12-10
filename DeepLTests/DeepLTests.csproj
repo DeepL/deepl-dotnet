@@ -41,7 +41,7 @@
   <!-- NuGet restore ignores SetTargetFramework, so the netstandard2.0-only dependencies of the library must be
        referenced here to reach the test output. -->
   <ItemGroup Condition="'$(DeepLLibraryFramework)' == 'netstandard2.0' And '$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
-    <PackageReference Include="System.Text.Json" Version="10.0.14" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.14" />
   </ItemGroup>
 

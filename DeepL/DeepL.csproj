@@ -41,7 +41,7 @@
 
   <!-- net8.0 ships System.Text.Json in the shared framework. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">
-    <PackageReference Include="System.Text.Json" Version="10.0.14"/>
+    <PackageReference Include="System.Text.Json" Version="10.0.16"/>
   </ItemGroup>
 
 
