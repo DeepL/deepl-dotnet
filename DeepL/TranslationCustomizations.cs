@@ -6,11 +6,8 @@ using System.Collections.Generic;
 using DeepL.Model;
 
 namespace DeepL {
-  /// <summary>
-  ///   Customizations of a text translation, sent as the <c>customizations</c> object; set it as
-  ///   <see cref="TextTranslateOptions.Customizations" />. Only the properties that are set are sent, so an empty
-  ///   object is sent as <c>{}</c>. Limits and values are checked by the API, not by this library.
-  /// </summary>
+  /// <summary>The <c>customizations</c> object of <see cref="TextTranslateOptions.Customizations" />; only set properties
+  /// are sent (an empty object as <c>{}</c>), and limits and values are checked by the API, not this library.</summary>
   public sealed class TranslationCustomizations {
     /// <summary>
     ///   Glossaries to use (up to 5): their IDs, or <see cref="GlossaryInfo" /> and
