@@ -158,6 +158,44 @@ namespace DeepL {
   }
 
   /// <summary>
+  ///   Exception thrown by <see cref="DeepLClient.ImportExampleDocumentFromFilepathAsync(string, string?, System.Threading.CancellationToken)" />
+  ///   when any step fails; the cause is the <see cref="System.Exception.InnerException" />. Once the import job was
+  ///   created, <see cref="JobId" /> is set, and <see cref="Job" /> holds its last known state, so the job can be
+  ///   inspected or awaited again.
+  /// </summary>
+  public sealed class ExampleDocumentJobException : DeepLException {
+    /// <summary>Initializes a new instance of the <see cref="ExampleDocumentJobException" /> class.</summary>
+    /// <param name="message">The message that describes the error.</param>
+    /// <param name="innerException">
+    ///   The exception that caused this one. If it is a <see cref="DeepLException" />, its
+    ///   <see cref="DeepLException.HttpStatusCode" /> and <see cref="DeepLException.ShouldRetry" /> are copied.
+    /// </param>
+    /// <param name="jobId">ID of the example document job, or null if the error occurred before it was created.</param>
+    /// <param name="job">Last known state of the job, or null if it was not retrieved before the error.</param>
+    public ExampleDocumentJobException(
+          string message,
+          Exception innerException,
+          string? jobId,
+          ExampleDocumentJob? job) : base(message, innerException) {
+      JobId = jobId ?? job?.JobId;
+      Job = job;
+      if (innerException is DeepLException deepLException) {
+        HttpStatusCode = deepLException.HttpStatusCode;
+        ShouldRetry = deepLException.ShouldRetry;
+      }
+    }
+
+    /// <summary>ID of the example document job, or null if the error occurred before the job was created.</summary>
+    public string? JobId { get; }
+
+    /// <summary>
+    ///   Last known state of the example document job, for example the failed job, or null if the error occurred
+    ///   before the job state was retrieved (before the job was created, or while uploading the file to import).
+    /// </summary>
+    public ExampleDocumentJob? Job { get; }
+  }
+
+  /// <summary>
   ///   Exception thrown by <see cref="DeepLClient.TranslateTextAsync(string, string?, string, TextTranslateOptions?, System.Threading.CancellationToken)" />
   ///   before sending a request, when <see cref="TextTranslateOptions.Customizations" /> is set together with
   ///   <see cref="TextTranslateOptions.StyleProfile" /> or one of the deprecated options it replaces. The message names

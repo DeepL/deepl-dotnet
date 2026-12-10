@@ -30,7 +30,10 @@ namespace DeepL {
     /// </summary>
     public IEnumerable<TranslationMemoryCustomization>? TranslationMemories { get; set; }
 
-    /// <summary>Example documents to use: their IDs. An entry must not be <c>null</c>.</summary>
+    /// <summary>
+    ///   Example documents to use: their IDs, or <see cref="ExampleDocumentInfo" /> objects, which convert to their IDs.
+    ///   An entry must not be <c>null</c>.
+    /// </summary>
     public List<string>? ExampleDocumentIds { get; set; }
 
     /// <summary>

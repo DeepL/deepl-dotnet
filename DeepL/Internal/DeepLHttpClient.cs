@@ -31,7 +31,8 @@ namespace DeepL.Internal {
     StyleRule,
     TranslationMemory,
     SpokenTerms,
-    StyleProfile
+    StyleProfile,
+    ExampleDocument
   }
 
   internal static class ResourceTypeExtensions {
@@ -42,6 +43,7 @@ namespace DeepL.Internal {
             ResourceType.TranslationMemory => "Translation memory",
             ResourceType.SpokenTerms => "Spoken terms",
             ResourceType.StyleProfile => "Style profile",
+            ResourceType.ExampleDocument => "Example document",
             _ => resourceType.ToString()
           };
   }

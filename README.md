@@ -70,8 +70,8 @@ with `:fx`). The client uses this to choose the server URL.
 `ITextTranslator` (`TranslateTextAsync()`), `IDocumentTranslator` (`TranslateDocumentAsync()` and the
 `TranslateDocument*Async()` steps), `ILanguageProvider` (`GetSourceLanguagesAsync()`, `GetTargetLanguagesAsync()`,
 `GetGlossaryLanguagesAsync()`), `IUsageProvider` (`GetUsageAsync()`), `IGlossaryManager` (glossaries), `IWriter`
-(`RephraseTextAsync()`, `CorrectTextAsync()`), `IStyleRuleManager`, `IStyleProfileManager`, `ITranslationMemoryManager` and
-`ISpokenTermsManager`.
+(`RephraseTextAsync()`, `CorrectTextAsync()`), `IStyleRuleManager`, `IStyleProfileManager`, `ITranslationMemoryManager`,
+`IExampleDocumentManager` and `ISpokenTermsManager`.
 
 ### Translating text
 
@@ -185,7 +185,9 @@ foreach (var formality in new[] { Formality.Less, Formality.More }) {
     `TranslationMemoryInfo`) and an optional `Threshold` (50 to 100, API default
     75). The API applies the best match across all of them. One threshold
     applies to all: set it on the first entry or give every entry the same value.
-  - `ExampleDocumentIds`: IDs of example documents to use.
+  - `ExampleDocumentIds`: example documents to use: their IDs, or
+    `ExampleDocumentInfo` objects, which convert to their IDs. See
+    [Example documents](#example-documents).
   - `OnNoMatch`: what happens to a text when a glossary in `GlossaryIds` has no
     dictionary for its language pair: `OnNoMatch.Fail` (`"fail"`, the API
     default) rejects the request, `OnNoMatch.Skip` (`"skip"`) translates that
@@ -1309,6 +1311,124 @@ await client.TranslateDocumentAsync(
     new DocumentTranslateOptions {
       TranslationMemory = "YOUR_TM_ID",
       TranslationMemoryThreshold = 80
+    });
+```
+
+### Example documents
+
+Example documents are sample texts in the style you want. Pass them in
+translation customizations to guide translations into the document's language.
+
+Each method that takes an example document accepts either its ID as a string,
+or an `ExampleDocumentInfo` object as returned by `ListExampleDocumentsAsync()`.
+A `null` object throws an `ArgumentNullException` without sending a request.
+
+#### Importing an example document
+
+Use `ImportExampleDocumentFromFilepathAsync()` to create a new example document
+from a file. It reads the file, creates the import job, uploads the file, and
+waits for processing to finish. The file name, including its extension, is sent
+to the API, which uses the extension to decide how to read the file. The returned
+job's `ExampleDocumentId` is the ID of the new example document. The API detects
+the document's language during import.
+`Result.SkippedChunkCount` is the number of passages that were not stored; a
+non-zero value does not mean the import failed. A missing file throws an
+`ArgumentException` before any request is sent. Every other failure throws an
+`ExampleDocumentJobException` with the cause as `InnerException`: a file that
+is empty or cannot be read (checked before the import job is created), a failed
+import job, an expired timeout, or an error communicating with the DeepL API.
+Once the import job was created, its `JobId` is set, and `Job` holds the last
+retrieved job state. `HttpStatusCode` and `ShouldRetry` are copied from a
+`DeepLException` cause. Cancellation through the `CancellationToken` is not
+wrapped:
+
+```c#
+var job = await client.ImportExampleDocumentFromFilepathAsync(
+    "member-newsletter.txt",
+    displayName: "Member newsletter");
+Console.WriteLine($"Imported example document: {job.ExampleDocumentId}");
+```
+
+To set more than the display name, pass an `ImportExampleDocumentOptions`
+object:
+
+- `DisplayName`: name for the new example document, defaults to the file name.
+- `ContentType`: MIME type of the file, declared on the import job and sent
+  with the upload. When not set, it is not declared and the file is uploaded as
+  `application/octet-stream`.
+- `Timeout`: maximum time to wait for the import job to finish; an
+  `ExampleDocumentJobException` is thrown when it expires. When not set, waits
+  without limit.
+- `ExtraBodyParameters`: added last to the JSON body of the import job request.
+
+The three steps are also available separately:
+`CreateExampleDocumentImportAsync()` (with an optional
+`CreateExampleDocumentImportOptions`: `ContentType`, `DisplayName` and
+`ExtraBodyParameters`), `UploadExampleDocumentFileAsync()` and
+`WaitUntilExampleDocumentJobDoneAsync()`. The upload URL is a pre-signed
+storage URL outside the DeepL API, so your authentication key is not sent to it:
+
+```c#
+var fileInfo = new FileInfo("member-newsletter.txt");
+var created = await client.CreateExampleDocumentImportAsync(
+    fileInfo.Name,
+    fileInfo.Length,
+    new CreateExampleDocumentImportOptions { DisplayName = "Member newsletter", ContentType = "text/plain" });
+
+using (var fileStream = fileInfo.OpenRead()) {
+  await client.UploadExampleDocumentFileAsync(created, fileStream, "text/plain");
+}
+
+var job = await client.WaitUntilExampleDocumentJobDoneAsync(created.JobId, TimeSpan.FromMinutes(5));
+```
+
+Use `GetExampleDocumentJobAsync()` to query an import job without waiting. Its
+status is an `ExampleDocumentJobStatus`; a status this library does not know is
+reported as `Unknown`, with the API's value in `StatusValue`. `Done` is `true`
+once the job has completed, and `Ok` is `false` for a failed or expired job.
+`WaitUntilExampleDocumentJobDoneAsync()` throws a `DeepLException` for a failed
+or expired job, or when its timeout expires. Both methods take the job ID or an
+`ExampleDocumentJob`.
+
+#### Listing and retrieving example documents
+
+`ListExampleDocumentsAsync()` returns one page of example documents, newest
+first; pass `page` (0-indexed) and `pageSize` to page through them.
+`GetExampleDocumentAsync()` retrieves a single example document:
+
+```c#
+var documents = await client.ListExampleDocumentsAsync(page: 0, pageSize: 25);
+foreach (var document in documents) {
+  Console.WriteLine($"{document.Name} ({document.ExampleDocumentId}): {document.SourceLanguage}");
+}
+
+var exampleDocument = await client.GetExampleDocumentAsync("YOUR_EXAMPLE_DOCUMENT_ID");
+```
+
+#### Deleting an example document
+
+Use `DeleteExampleDocumentAsync()` to delete an example document. Deleting an
+already deleted example document succeeds:
+
+```c#
+await client.DeleteExampleDocumentAsync("YOUR_EXAMPLE_DOCUMENT_ID");
+```
+
+#### Using an example document in translations
+
+Add example documents to `Customizations.ExampleDocumentIds` of
+`TextTranslateOptions`, as IDs or `ExampleDocumentInfo` objects:
+
+```c#
+var exampleDocument = await client.GetExampleDocumentAsync("YOUR_EXAMPLE_DOCUMENT_ID");
+var result = await client.TranslateTextAsync(
+    "Dear members, we warmly invite you to our annual meeting.",
+    null,
+    exampleDocument.SourceLanguage,
+    new TextTranslateOptions {
+      Customizations = new TranslationCustomizations {
+        ExampleDocumentIds = new List<string> { exampleDocument }
+      }
     });
 ```
 

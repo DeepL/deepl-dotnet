@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `GlossaryIds`, `StyleRule`, `StyleProfile`, `TranslationMemory`, `TranslationMemoryThreshold` or
   `CustomInstructions` throws the new `CustomizationsConflictException`, an `ArgumentException`, without sending a
   request.
+- Added example documents: `ListExampleDocumentsAsync()`, `GetExampleDocumentAsync()`, `DeleteExampleDocumentAsync()`,
+  `CreateExampleDocumentImportAsync()`, `UploadExampleDocumentFileAsync()`, `GetExampleDocumentJobAsync()`,
+  `WaitUntilExampleDocumentJobDoneAsync()` and the `ImportExampleDocumentFromFilepathAsync()` helper, declared on the
+  new `IExampleDocumentManager` interface, with the models `ExampleDocumentInfo`, `ExampleDocumentImport`,
+  `ExampleDocumentJob`, `ExampleDocumentJobResult` and `ExampleDocumentJobStatus`, the options
+  `CreateExampleDocumentImportOptions` and `ImportExampleDocumentOptions`, and `ExampleDocumentJobException`.
+  `ExampleDocumentInfo` converts implicitly to its ID, so it can be used in `TranslationCustomizations.ExampleDocumentIds`.
 - Added `TextResult.Customizations`, a `TextResultCustomizations` with `GlossaryIds`, `SkippedTranslationMemories`
   (`SkippedTranslationMemory` with `TranslationMemoryId` and `Reason`) and `TranslationMemorySearchCapped`; `null` if
   the response does not contain them.

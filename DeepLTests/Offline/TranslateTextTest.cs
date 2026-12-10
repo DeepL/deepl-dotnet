@@ -563,6 +563,16 @@ namespace DeepLTests.Offline {
     }
 
     [Fact]
+    public Task SendsExampleDocumentInfoAsItsIdInCustomizations() {
+      var exampleDocument = new ExampleDocumentInfo("d1", "n", "de", DateTime.UtcNow);
+      return Translate(
+            new TextTranslateOptions {
+              Customizations = new TranslationCustomizations { ExampleDocumentIds = new List<string> { exampleDocument! } }
+            },
+            ("customizations", Json("{\"example_document_ids\":[\"d1\"]}")));
+    }
+
+    [Fact]
     public Task SendsOnlySetCustomizations() =>
           Translate(
                 new TextTranslateOptions {

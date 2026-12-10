@@ -100,7 +100,7 @@ namespace DeepL {
   /// </summary>
   public sealed class DeepLClient : IUsageProvider, ITextTranslator, IDocumentTranslator, ILanguageProvider, IWriter,
         IGlossaryManager, IStyleRuleManager, IStyleProfileManager,
-        ITranslationMemoryManager, ISpokenTermsManager {
+        ITranslationMemoryManager, IExampleDocumentManager, ISpokenTermsManager {
     /// <summary>Base URL for DeepL API Pro accounts.</summary>
     private const string DeepLServerUrl = "https://api.deepl.com";
 
@@ -1462,7 +1462,24 @@ namespace DeepL {
           string uploadUrl,
           Stream fileContent,
           string? contentType = "application/xml",
-          CancellationToken cancellationToken = default) {
+          CancellationToken cancellationToken = default) =>
+          await UploadToStorageAsync(
+                      uploadUrl,
+                      fileContent,
+                      contentType ?? "application/xml",
+                      "uploading translation memory file",
+                      cancellationToken)
+                .ConfigureAwait(false);
+
+    /// <summary>
+    ///   Uploads a file to a pre-signed storage URL, without the DeepL authentication key or custom headers.
+    /// </summary>
+    private async Task UploadToStorageAsync(
+          string uploadUrl,
+          Stream fileContent,
+          string contentType,
+          string action,
+          CancellationToken cancellationToken) {
       Argument.NotEmpty(uploadUrl, nameof(uploadUrl));
 
       if (!Uri.TryCreate(uploadUrl, UriKind.Absolute, out var parsedUploadUrl) ||
@@ -1479,11 +1496,11 @@ namespace DeepL {
       await fileContent.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
 
       using var content = new ByteArrayContent(buffer.ToArray());
-      content.Headers.ContentType = new MediaTypeHeaderValue(contentType ?? "application/xml");
+      content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
       using var responseMessage = await _client
             .AssetCallAsync(HttpMethod.Put, uploadUrl, cancellationToken, content).ConfigureAwait(false);
 
-      await DeepLHttpClient.CheckAssetStatusCodeAsync(responseMessage, "uploading translation memory file")
+      await DeepLHttpClient.CheckAssetStatusCodeAsync(responseMessage, action)
             .ConfigureAwait(false);
     }
 
@@ -1860,6 +1877,297 @@ namespace DeepL {
                       timeout,
                       cancellationToken)
                 .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentInfo[]> ListExampleDocumentsAsync(
+          int? page = null,
+          int? pageSize = null,
+          CancellationToken cancellationToken = default) {
+      var queryParams = new List<(string Key, string Value)>();
+
+      if (page != null) {
+        queryParams.Add(("page", page.Value.ToString(CultureInfo.InvariantCulture)));
+      }
+
+      if (pageSize != null) {
+        queryParams.Add(("page_size", pageSize.Value.ToString(CultureInfo.InvariantCulture)));
+      }
+
+      using var responseMessage = await _client
+            .ApiGetAsync("v3/example_documents", cancellationToken, queryParams.ToArray()).ConfigureAwait(false);
+
+      await DeepLHttpClient.CheckStatusCodeAsync(responseMessage).ConfigureAwait(false);
+      var exampleDocumentList = await JsonUtils.DeserializeAsync<ExampleDocumentListResult>(responseMessage)
+            .ConfigureAwait(false);
+      return exampleDocumentList.ExampleDocuments ?? new ExampleDocumentInfo[0];
+    }
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentInfo> GetExampleDocumentAsync(
+          string exampleDocumentId,
+          CancellationToken cancellationToken = default) {
+      Argument.NotEmpty(exampleDocumentId, nameof(exampleDocumentId));
+
+      using var responseMessage = await _client
+            .ApiGetAsync($"v3/example_documents/{Uri.EscapeDataString(exampleDocumentId)}", cancellationToken)
+            .ConfigureAwait(false);
+
+      await DeepLHttpClient.CheckStatusCodeAsync(responseMessage, ResourceType.ExampleDocument).ConfigureAwait(false);
+      return await JsonUtils.DeserializeAsync<ExampleDocumentInfo>(responseMessage).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentInfo> GetExampleDocumentAsync(
+          ExampleDocumentInfo exampleDocument,
+          CancellationToken cancellationToken = default) =>
+          await GetExampleDocumentAsync(ExampleDocumentId(exampleDocument), cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task DeleteExampleDocumentAsync(
+          string exampleDocumentId,
+          CancellationToken cancellationToken = default) {
+      Argument.NotEmpty(exampleDocumentId, nameof(exampleDocumentId));
+
+      using var responseMessage = await _client
+            .ApiDeleteAsync($"v3/example_documents/{Uri.EscapeDataString(exampleDocumentId)}", cancellationToken)
+            .ConfigureAwait(false);
+
+      await DeepLHttpClient.CheckStatusCodeAsync(responseMessage, ResourceType.ExampleDocument).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteExampleDocumentAsync(
+          ExampleDocumentInfo exampleDocument,
+          CancellationToken cancellationToken = default) =>
+          await DeleteExampleDocumentAsync(ExampleDocumentId(exampleDocument), cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentImport> CreateExampleDocumentImportAsync(
+          string fileName,
+          long contentLength,
+          CreateExampleDocumentImportOptions? options = null,
+          CancellationToken cancellationToken = default) {
+      Argument.NotEmpty(fileName, nameof(fileName));
+
+      if (contentLength <= 0) {
+        throw new ArgumentException($"Parameter {nameof(contentLength)} must be greater than 0");
+      }
+
+      var sourceFile = new Dictionary<string, object?> {
+        ["file_name"] = fileName,
+        ["content_length"] = contentLength
+      };
+      if (options?.ContentType != null) sourceFile["content_type"] = options.ContentType;
+      var requestData = new Dictionary<string, object?> { ["source_file"] = sourceFile };
+      if (options?.DisplayName != null) {
+        requestData["parameters"] = new Dictionary<string, object?> { ["display_name"] = options.DisplayName };
+      }
+
+      AddExtraBodyParameters(requestData, options);
+
+      using var responseMessage = await _client
+            .ApiPostJsonAsync(
+                  "v3/example_documents/import",
+                  cancellationToken,
+                  requestData,
+                  SerializationOptions,
+                  true)
+            .ConfigureAwait(false);
+
+      await DeepLHttpClient
+            .CheckStatusCodeAsync(responseMessage, ResourceType.ExampleDocument, retryOnlyUnprocessed: true)
+            .ConfigureAwait(false);
+      return await JsonUtils.DeserializeAsync<ExampleDocumentImport>(responseMessage).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task UploadExampleDocumentFileAsync(
+          ExampleDocumentImport exampleDocumentImport,
+          Stream fileContent,
+          string? contentType = "application/octet-stream",
+          CancellationToken cancellationToken = default) =>
+          await UploadExampleDocumentFileAsync(
+                      Argument.NotNull(exampleDocumentImport, nameof(exampleDocumentImport)).UploadUrl,
+                      fileContent,
+                      contentType,
+                      cancellationToken)
+                .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task UploadExampleDocumentFileAsync(
+          string uploadUrl,
+          Stream fileContent,
+          string? contentType = "application/octet-stream",
+          CancellationToken cancellationToken = default) =>
+          await UploadToStorageAsync(
+                      uploadUrl,
+                      fileContent,
+                      contentType ?? "application/octet-stream",
+                      "uploading example document file",
+                      cancellationToken)
+                .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentJob> GetExampleDocumentJobAsync(
+          string jobId,
+          CancellationToken cancellationToken = default) {
+      Argument.NotEmpty(jobId, nameof(jobId));
+
+      using var responseMessage = await _client
+            .ApiGetAsync($"v3/example_documents/jobs/{Uri.EscapeDataString(jobId)}", cancellationToken)
+            .ConfigureAwait(false);
+
+      await DeepLHttpClient.CheckStatusCodeAsync(responseMessage, ResourceType.ExampleDocument).ConfigureAwait(false);
+      var jobResult = await JsonUtils.DeserializeAsync<ExampleDocumentJobResponse>(responseMessage)
+            .ConfigureAwait(false);
+      return CreateExampleDocumentJob(jobResult);
+    }
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentJob> GetExampleDocumentJobAsync(
+          ExampleDocumentJob job,
+          CancellationToken cancellationToken = default) =>
+          await GetExampleDocumentJobAsync(ExampleDocumentJobId(job), cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public Task<ExampleDocumentJob> WaitUntilExampleDocumentJobDoneAsync(
+          string jobId,
+          CancellationToken cancellationToken = default) =>
+          WaitUntilExampleDocumentJobDoneAsync(jobId, null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ExampleDocumentJob> WaitUntilExampleDocumentJobDoneAsync(
+          string jobId,
+          TimeSpan? timeout,
+          CancellationToken cancellationToken = default) =>
+          WaitUntilExampleDocumentJobDoneAsync(jobId, timeout, _ => { }, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ExampleDocumentJob> WaitUntilExampleDocumentJobDoneAsync(
+          ExampleDocumentJob job,
+          CancellationToken cancellationToken = default) =>
+          WaitUntilExampleDocumentJobDoneAsync(ExampleDocumentJobId(job), null, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<ExampleDocumentJob> WaitUntilExampleDocumentJobDoneAsync(
+          ExampleDocumentJob job,
+          TimeSpan? timeout,
+          CancellationToken cancellationToken = default) =>
+          WaitUntilExampleDocumentJobDoneAsync(ExampleDocumentJobId(job), timeout, cancellationToken);
+
+    /// <summary>
+    ///   Polls the example document job like the public overloads, passing every retrieved job state to
+    ///   <paramref name="onJob" /> so that the file helper can report the last known state on failure.
+    /// </summary>
+    private async Task<ExampleDocumentJob> WaitUntilExampleDocumentJobDoneAsync(
+          string jobId,
+          TimeSpan? timeout,
+          Action<ExampleDocumentJob> onJob,
+          CancellationToken cancellationToken) {
+      var deadline = timeout == null ? (DateTime?)null : DateTime.UtcNow + timeout.Value;
+      var job = await GetExampleDocumentJobAsync(jobId, cancellationToken).ConfigureAwait(false);
+      onJob(job);
+      // Done means completed; a failed or expired job ends the wait through Ok. Any other status keeps polling.
+      while (!job.Done && job.Ok) {
+        if (job.Result == null) {
+          throw new DeepLException("Example document job status contained no result");
+        }
+
+        var wait = ExampleDocumentJobPollInterval;
+        if (deadline != null) {
+          var remaining = deadline.Value - DateTime.UtcNow;
+          if (remaining <= TimeSpan.Zero) {
+            throw new DeepLException($"Example document job did not finish within the timeout of {timeout}");
+          }
+
+          if (remaining < wait) {
+            wait = remaining;
+          }
+        }
+
+        await Task.Delay(wait, cancellationToken).ConfigureAwait(false);
+        job = await GetExampleDocumentJobAsync(jobId, cancellationToken).ConfigureAwait(false);
+        onJob(job);
+      }
+
+      if (!job.Ok) {
+        throw new DeepLException(job.Result?.ErrorMessage ?? $"Example document job {job.Status}");
+      }
+
+      return job;
+    }
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentJob> ImportExampleDocumentFromFilepathAsync(
+          string inputFilePath,
+          string? displayName = null,
+          CancellationToken cancellationToken = default) =>
+          await ImportExampleDocumentFromFilepathAsync(
+                      inputFilePath,
+                      new ImportExampleDocumentOptions { DisplayName = displayName },
+                      cancellationToken)
+                .ConfigureAwait(false);
+
+    /// <inheritdoc />
+    public async Task<ExampleDocumentJob> ImportExampleDocumentFromFilepathAsync(
+          string inputFilePath,
+          ImportExampleDocumentOptions? options,
+          CancellationToken cancellationToken = default) {
+      var inputFileInfo = new FileInfo(Argument.NotNull(inputFilePath, nameof(inputFilePath)));
+      if (!inputFileInfo.Exists) {
+        throw new ArgumentException($"File does not exist: {inputFilePath}");
+      }
+
+      string? jobId = null;
+      ExampleDocumentJob? job = null;
+      try {
+        // Read the file before creating the job, so that a file that cannot be read leaves no job awaiting input.
+        byte[] fileContent;
+        using (var inputFileStream = inputFileInfo.OpenRead())
+        using (var buffer = new MemoryStream()) {
+          await inputFileStream.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
+          fileContent = buffer.ToArray();
+        }
+
+        if (fileContent.Length == 0) {
+          throw new DeepLException($"Input file is empty: {inputFilePath}");
+        }
+
+        var createOptions = new CreateExampleDocumentImportOptions {
+          ContentType = options?.ContentType,
+          DisplayName = options?.DisplayName,
+          ExtraBodyParameters = options?.ExtraBodyParameters
+        };
+        var created = await CreateExampleDocumentImportAsync(
+                    inputFileInfo.Name,
+                    fileContent.Length,
+                    createOptions,
+                    cancellationToken)
+              .ConfigureAwait(false);
+        jobId = created.JobId;
+
+        using (var contentStream = new MemoryStream(fileContent, false)) {
+          await UploadExampleDocumentFileAsync(created, contentStream, options?.ContentType, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return await WaitUntilExampleDocumentJobDoneAsync(
+                    created.JobId,
+                    options?.Timeout,
+                    polled => job = polled,
+                    cancellationToken)
+              .ConfigureAwait(false);
+      } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+        // Cancellation by the caller is not wrapped.
+        throw;
+      } catch (Exception exception) {
+        throw new ExampleDocumentJobException(
+              $"Error occurred during example document import: {exception.Message}",
+              exception,
+              jobId,
+              job);
+      }
+    }
 
     /// <inheritdoc />
     public async Task<StyleRuleInfo> CreateStyleRuleAsync(
@@ -3803,6 +4111,13 @@ namespace DeepL {
     private static string TranslationMemoryJobId(TranslationMemoryJob job) =>
           Argument.NotNull(job, nameof(job)).JobId;
 
+    /// <summary>Returns the ID of the given example document, throwing if it is <c>null</c>.</summary>
+    private static string ExampleDocumentId(ExampleDocumentInfo exampleDocument) =>
+          Argument.NotNull(exampleDocument, nameof(exampleDocument)).ExampleDocumentId;
+
+    /// <summary>Returns the ID of the given example document job, throwing if it is <c>null</c>.</summary>
+    private static string ExampleDocumentJobId(ExampleDocumentJob job) => Argument.NotNull(job, nameof(job)).JobId;
+
     /// <summary>Returns the ID of the given style profile, throwing if it is <c>null</c>.</summary>
     private static string StyleProfileId(StyleProfile styleProfile) =>
           Argument.NotNull(styleProfile, nameof(styleProfile)).StyleProfileId;
@@ -3892,6 +4207,9 @@ namespace DeepL {
     /// <summary>Interval between polls of a translation memory job in <see cref="WaitUntilTranslationMemoryJobDoneAsync(string, CancellationToken)" />.</summary>
     private static readonly TimeSpan TranslationMemoryJobPollInterval = TimeSpan.FromSeconds(5);
 
+    /// <summary>Interval between polls of an example document job.</summary>
+    private static readonly TimeSpan ExampleDocumentJobPollInterval = TimeSpan.FromSeconds(5);
+
     /// <summary>Checks the given translation memory ID is usable, otherwise throws an exception.</summary>
     /// <param name="translationMemoryId">The translation memory ID to check.</param>
     /// <exception cref="ArgumentNullException">If the translation memory ID is <c>null</c>.</exception>
@@ -3971,7 +4289,7 @@ namespace DeepL {
       public string? DisplayName { get; }
     }
 
-    /// <summary>Class used for JSON-deserialization of the status metadata of a translation memory job result.</summary>
+    /// <summary>Class used for JSON-deserialization of the status metadata of a translation memory or example document job result.</summary>
     private readonly struct TranslationMemoryJobStatusMetadata {
       /// <summary>Initializes a new instance of <see cref="TranslationMemoryJobStatusMetadata" />, used for JSON deserialization.</summary>
       [JsonConstructor]
@@ -3984,7 +4302,7 @@ namespace DeepL {
       public string? RequiredAction { get; }
     }
 
-    /// <summary>Class used for JSON-deserialization of the error of a translation memory job result.</summary>
+    /// <summary>Class used for JSON-deserialization of the error of a translation memory or example document job result.</summary>
     private readonly struct TranslationMemoryJobError {
       /// <summary>Initializes a new instance of <see cref="TranslationMemoryJobError" />, used for JSON deserialization.</summary>
       [JsonConstructor]
@@ -3997,7 +4315,7 @@ namespace DeepL {
       public string? Message { get; }
     }
 
-    /// <summary>Class used for JSON-deserialization of the source file of a translation memory import job.</summary>
+    /// <summary>Class used for JSON-deserialization of the source file of a translation memory or example document import job.</summary>
     private readonly struct TranslationMemoryJobSourceFile {
       /// <summary>Initializes a new instance of <see cref="TranslationMemoryJobSourceFile" />, used for JSON deserialization.</summary>
       [JsonConstructor]
@@ -4132,6 +4450,155 @@ namespace DeepL {
       /// <summary>Array of <see cref="TranslationMemoryInfo" /> objects holding translation memory information.</summary>
       [JsonPropertyName("translation_memories")]
       public TranslationMemoryInfo[] TranslationMemories { get; }
+    }
+
+    /// <summary>Creates an <see cref="ExampleDocumentJob" /> from the JSON-deserialized DeepL API response.</summary>
+    private static ExampleDocumentJob CreateExampleDocumentJob(ExampleDocumentJobResponse response) {
+      var results = (response.Results ?? new ExampleDocumentJobResultResponse[0])
+            .Select(
+                  result => new ExampleDocumentJobResult(
+                        result.Status ?? string.Empty,
+                        result.StatusMetadata?.RequiredAction,
+                        result.Error?.Message,
+                        result.ExampleDocumentId,
+                        result.SkippedChunkCount))
+            .ToArray();
+
+      return new ExampleDocumentJob(
+            response.JobId,
+            response.Operation,
+            results,
+            response.Product ?? throw MissingExampleDocumentJobField("product"),
+            response.CreationTime ?? throw MissingExampleDocumentJobField("creation_time"),
+            response.UpdatedTime ?? throw MissingExampleDocumentJobField("updated_time"),
+            response.Parameters?.DisplayName,
+            response.SourceFile?.ContentType,
+            response.SourceFile?.ContentLength);
+    }
+
+    /// <summary>Returns the exception for a required field missing from an example document job response.</summary>
+    private static DeepLException MissingExampleDocumentJobField(string fieldName) =>
+          new DeepLException(
+                $"Failed to deserialize JSON in received response: example document job without {fieldName}");
+
+    /// <summary>Class used for JSON-deserialization of the parameters of an example document job.</summary>
+    private readonly struct ExampleDocumentJobParameters {
+      /// <summary>Initializes a new instance of <see cref="ExampleDocumentJobParameters" />, used for JSON deserialization.</summary>
+      [JsonConstructor]
+      public ExampleDocumentJobParameters(string? displayName) {
+        DisplayName = displayName;
+      }
+
+      /// <summary>Name the import job gives the new example document.</summary>
+      [JsonPropertyName("display_name")]
+      public string? DisplayName { get; }
+    }
+
+    /// <summary>Class used for JSON-deserialization of the results of an example document job.</summary>
+    private readonly struct ExampleDocumentJobResultResponse {
+      /// <summary>Initializes a new instance of <see cref="ExampleDocumentJobResultResponse" />, used for JSON deserialization.</summary>
+      [JsonConstructor]
+      public ExampleDocumentJobResultResponse(
+            string? status,
+            TranslationMemoryJobStatusMetadata? statusMetadata,
+            TranslationMemoryJobError? error,
+            string? exampleDocumentId,
+            long? skippedChunkCount) {
+        Status = status;
+        StatusMetadata = statusMetadata;
+        Error = error;
+        ExampleDocumentId = exampleDocumentId;
+        SkippedChunkCount = skippedChunkCount;
+      }
+
+      /// <summary>Status of the job.</summary>
+      [JsonPropertyName("status")]
+      public string? Status { get; }
+
+      /// <summary>Metadata describing the action the caller must take, if any.</summary>
+      [JsonPropertyName("status_metadata")]
+      public TranslationMemoryJobStatusMetadata? StatusMetadata { get; }
+
+      /// <summary>Error information, set when the job failed.</summary>
+      [JsonPropertyName("error")]
+      public TranslationMemoryJobError? Error { get; }
+
+      /// <summary>ID of the example document created by a completed import.</summary>
+      [JsonPropertyName("example_document_id")]
+      public string? ExampleDocumentId { get; }
+
+      /// <summary>Number of passages of the document that were not stored.</summary>
+      [JsonPropertyName("skipped_chunk_count")]
+      public long? SkippedChunkCount { get; }
+    }
+
+    /// <summary>Class used for JSON-deserialization of example document job status results.</summary>
+    private readonly struct ExampleDocumentJobResponse {
+      /// <summary>Initializes a new instance of <see cref="ExampleDocumentJobResponse" />, used for JSON deserialization.</summary>
+      [JsonConstructor]
+      public ExampleDocumentJobResponse(
+            string jobId,
+            string operation,
+            ExampleDocumentJobResultResponse[]? results,
+            string? product,
+            DateTime? creationTime,
+            DateTime? updatedTime,
+            ExampleDocumentJobParameters? parameters,
+            TranslationMemoryJobSourceFile? sourceFile) {
+        JobId = jobId;
+        Operation = operation;
+        Results = results;
+        Product = product;
+        CreationTime = creationTime;
+        UpdatedTime = updatedTime;
+        Parameters = parameters;
+        SourceFile = sourceFile;
+      }
+
+      /// <summary>Unique ID assigned to the job.</summary>
+      [JsonPropertyName("job_id")]
+      public string JobId { get; }
+
+      /// <summary>Operation the job performs.</summary>
+      [JsonPropertyName("operation")]
+      public string Operation { get; }
+
+      /// <summary>Results of the job.</summary>
+      [JsonPropertyName("results")]
+      public ExampleDocumentJobResultResponse[]? Results { get; }
+
+      /// <summary>Product the job belongs to.</summary>
+      [JsonPropertyName("product")]
+      public string? Product { get; }
+
+      /// <summary>Time when the job was created.</summary>
+      [JsonPropertyName("creation_time")]
+      public DateTime? CreationTime { get; }
+
+      /// <summary>Time when the job was last updated.</summary>
+      [JsonPropertyName("updated_time")]
+      public DateTime? UpdatedTime { get; }
+
+      /// <summary>Parameters of the job, holding the display name.</summary>
+      [JsonPropertyName("parameters")]
+      public ExampleDocumentJobParameters? Parameters { get; }
+
+      /// <summary>Source file declared by the import job.</summary>
+      [JsonPropertyName("source_file")]
+      public TranslationMemoryJobSourceFile? SourceFile { get; }
+    }
+
+    /// <summary>Class used for JSON-deserialization of example document list results.</summary>
+    private readonly struct ExampleDocumentListResult {
+      /// <summary>Initializes a new instance of <see cref="ExampleDocumentListResult" />, used for JSON deserialization.</summary>
+      [JsonConstructor]
+      public ExampleDocumentListResult(ExampleDocumentInfo[]? exampleDocuments) {
+        ExampleDocuments = exampleDocuments;
+      }
+
+      /// <summary>Array of <see cref="ExampleDocumentInfo" /> objects.</summary>
+      [JsonPropertyName("example_documents")]
+      public ExampleDocumentInfo[]? ExampleDocuments { get; }
     }
 
     /// <summary>Class used for JSON-deserialization of style rule list results.</summary>
