@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ExampleDocumentJob`, `ExampleDocumentJobResult` and `ExampleDocumentJobStatus`, the options
   `CreateExampleDocumentImportOptions` and `ImportExampleDocumentOptions`, and `ExampleDocumentJobException`.
   `ExampleDocumentInfo` converts implicitly to its ID, so it can be used in `TranslationCustomizations.ExampleDocumentIds`.
+- Added `DeepLAdminClient.GetLanguagePairUsageAnalyticsAsync()` for language pair usage analytics
+  (`GET /v2/admin/analytics/language-pairs`), with `DateTime` and string dates, the new `LanguagePairUsageGroupBy` enum
+  or a string for `groupBy`, `CustomTagUsageAggregateBy` or a string for `aggregateBy`, and `page`. It returns the new
+  `LanguagePairUsageReport` with `LanguagePairUsage` entries, whose `Usage` is an `AdminUsageBreakdown`.
 - Added `TextResult.Customizations`, a `TextResultCustomizations` with `GlossaryIds`, `SkippedTranslationMemories`
   (`SkippedTranslationMemory` with `TranslationMemoryId` and `Reason`) and `TranslationMemorySearchCapped`; `null` if
   the response does not contain them.

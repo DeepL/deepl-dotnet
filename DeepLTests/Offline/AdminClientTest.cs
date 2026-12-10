@@ -111,6 +111,141 @@ namespace DeepLTests.Offline {
       Assert.NotNull(usage.UsageDate);
     }
 
+    private const string LanguagePairsPath = "v2/admin/analytics/language-pairs";
+
+    [Fact]
+    public async Task TestGetLanguagePairUsageAnalyticsSendsOnlyDates() {
+      ExpectNoBody(HttpMethod.Get, LanguagePairsPath)
+            .WithExactQueryString("start_date=2026-10-01&end_date=2026-10-14")
+            .RespondJson("{}");
+
+      await CreateAdminClient().GetLanguagePairUsageAnalyticsAsync(
+            new DateTime(2026, 10, 1),
+            new DateTime(2026, 10, 14));
+    }
+
+    [Fact]
+    public async Task TestGetLanguagePairUsageAnalyticsSendsGroupByAggregateByAndPage() {
+      const string query = "start_date=2026-10-01&end_date=2026-10-14&group_by=key&aggregate_by=day&page=2";
+      ExpectNoBody(HttpMethod.Get, LanguagePairsPath).WithExactQueryString(query).RespondJson("{}");
+      ExpectNoBody(HttpMethod.Get, LanguagePairsPath).WithExactQueryString(query).RespondJson("{}");
+      var client = CreateAdminClient();
+
+      await client.GetLanguagePairUsageAnalyticsAsync(
+            "2026-10-01",
+            "2026-10-14",
+            LanguagePairUsageGroupBy.Key,
+            CustomTagUsageAggregateBy.Day,
+            2);
+      await client.GetLanguagePairUsageAnalyticsAsync(
+            new DateTime(2026, 10, 1),
+            new DateTime(2026, 10, 14),
+            "key",
+            "day",
+            2);
+    }
+
+    [Fact]
+    public async Task TestGetLanguagePairUsageAnalyticsParsesGroupedByKeyAndDay() {
+      ExpectNoBody(
+                  HttpMethod.Get,
+                  LanguagePairsPath + "?start_date=2026-10-01&end_date=2026-10-14&group_by=key&aggregate_by=day")
+            .RespondJson(
+                  @"{""language_pair_usage_report"": {
+                    ""group_by"": [""key""],
+                    ""aggregate_by"": ""day"",
+                    ""start_date"": ""2026-10-01T00:00:00"",
+                    ""end_date"": ""2026-10-14T00:00:00"",
+                    ""next_page"": null,
+                    ""language_pair_usages"": [{
+                      ""source_language"": ""en"", ""target_language"": ""ja"",
+                      ""api_key"": ""6909****92c8"", ""api_key_label"": ""Production key"",
+                      ""usage_date"": ""2026-10-02T00:00:00Z"",
+                      ""usage"": {
+                        ""total_characters"": 120400, ""text_translation_characters"": 100000,
+                        ""document_translation_characters"": 20400, ""text_improvement_characters"": 0,
+                        ""speech_to_text_minutes"": 0, ""speech_to_speech_minutes"": 0}
+                    }, {
+                      ""source_language"": ""en"", ""target_language"": ""ja"",
+                      ""api_key"": ""-"", ""api_key_label"": ""unknown"",
+                      ""usage_date"": ""2026-10-02T00:00:00Z"",
+                      ""usage"": {
+                        ""total_characters"": 250, ""text_translation_characters"": 250,
+                        ""document_translation_characters"": 0, ""text_improvement_characters"": 0,
+                        ""speech_to_text_minutes"": 1.25, ""speech_to_speech_minutes"": 2.5}}]}}");
+
+      var report = await CreateAdminClient().GetLanguagePairUsageAnalyticsAsync(
+            "2026-10-01",
+            "2026-10-14",
+            LanguagePairUsageGroupBy.Key,
+            CustomTagUsageAggregateBy.Day);
+
+      Assert.Equal(new[] { "key" }, report.GroupBy);
+      Assert.Equal("day", report.AggregateBy);
+      Assert.Equal(new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc), report.StartDate);
+      Assert.Equal(DateTimeKind.Utc, report.StartDate!.Value.Kind);
+      Assert.Equal(new DateTime(2026, 10, 14, 0, 0, 0, DateTimeKind.Utc), report.EndDate);
+      Assert.Null(report.NextPage);
+      Assert.Equal(2, report.LanguagePairUsages.Length);
+      var first = report.LanguagePairUsages[0];
+      Assert.Equal("en", first.SourceLanguage);
+      Assert.Equal("ja", first.TargetLanguage);
+      Assert.Equal("6909****92c8", first.ApiKey);
+      Assert.Equal("Production key", first.ApiKeyLabel);
+      Assert.Equal(new DateTime(2026, 10, 2, 0, 0, 0, DateTimeKind.Utc), first.UsageDate!.Value.ToUniversalTime());
+      Assert.Equal(120400, first.Usage.TotalCharacters);
+      Assert.Equal(100000, first.Usage.TextTranslationCharacters);
+      Assert.Equal(20400, first.Usage.DocumentTranslationCharacters);
+      Assert.Equal(0, first.Usage.TextImprovementCharacters);
+      Assert.Equal(0, first.Usage.SpeechToTextMinutes);
+      Assert.Equal(0, first.Usage.SpeechToSpeechMinutes);
+      var removedKey = report.LanguagePairUsages[1];
+      Assert.Equal("-", removedKey.ApiKey);
+      Assert.Equal("unknown", removedKey.ApiKeyLabel);
+      Assert.Equal(1.25, removedKey.Usage.SpeechToTextMinutes);
+      Assert.Equal(2.5, removedKey.Usage.SpeechToSpeechMinutes);
+    }
+
+    [Fact]
+    public async Task TestGetLanguagePairUsageAnalyticsParsesPeriodTotals() {
+      ExpectNoBody(HttpMethod.Get, LanguagePairsPath + "?start_date=2026-10-01&end_date=2026-10-14")
+            .RespondJson(
+                  @"{""language_pair_usage_report"": {
+                    ""aggregate_by"": ""period"",
+                    ""start_date"": ""2026-10-01T00:00:00"",
+                    ""end_date"": ""2026-10-14T00:00:00"",
+                    ""next_page"": null,
+                    ""language_pair_usages"": [{
+                      ""source_language"": ""en"", ""target_language"": ""ja"",
+                      ""usage"": {
+                        ""total_characters"": 120650, ""text_translation_characters"": 100250,
+                        ""document_translation_characters"": 20400, ""text_improvement_characters"": 0,
+                        ""speech_to_text_minutes"": 0, ""speech_to_speech_minutes"": 0}}]}}");
+
+      var report = await CreateAdminClient().GetLanguagePairUsageAnalyticsAsync("2026-10-01", "2026-10-14");
+
+      Assert.Empty(report.GroupBy);
+      Assert.Equal("period", report.AggregateBy);
+      Assert.Null(report.NextPage);
+      var usage = Assert.Single(report.LanguagePairUsages);
+      Assert.Equal("en", usage.SourceLanguage);
+      Assert.Null(usage.ApiKey);
+      Assert.Null(usage.ApiKeyLabel);
+      Assert.Null(usage.UsageDate);
+      Assert.Equal(120650, usage.Usage.TotalCharacters);
+    }
+
+    [Fact]
+    public async Task TestGetLanguagePairUsageAnalyticsParsesNextPage() {
+      ExpectNoBody(HttpMethod.Get, LanguagePairsPath + "?start_date=2026-10-01&end_date=2026-10-14")
+            .RespondJson(@"{""language_pair_usage_report"": {""aggregate_by"": ""period"", ""next_page"": 2}}");
+
+      var report = await CreateAdminClient().GetLanguagePairUsageAnalyticsAsync("2026-10-01", "2026-10-14");
+
+      Assert.Equal(2, report.NextPage);
+      Assert.Empty(report.LanguagePairUsages);
+    }
+
     [Fact]
     public async Task TestCreateDeveloperKey() {
       ExpectJson(HttpMethod.Post, "v2/admin/developer-keys", @"{""label"":""developer key prod""}")

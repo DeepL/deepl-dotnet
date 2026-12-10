@@ -132,6 +132,50 @@ namespace DeepL {
           GetCustomTagUsageAnalyticsAsync(
                 CreateDateRangeParams(startDate, endDate), aggregateBy, page, cancellationToken);
 
+    /// <inheritdoc />
+    public Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
+          DateTime startDate,
+          DateTime endDate,
+          LanguagePairUsageGroupBy? groupBy = null,
+          CustomTagUsageAggregateBy? aggregateBy = null,
+          int? page = null,
+          CancellationToken cancellationToken = default) =>
+          GetLanguagePairUsageAnalyticsAsync(
+                CreateDateRangeParams(startDate, endDate), groupBy?.ToApiValue(), aggregateBy?.ToApiValue(), page, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
+          DateTime startDate,
+          DateTime endDate,
+          string? groupBy,
+          string? aggregateBy = null,
+          int? page = null,
+          CancellationToken cancellationToken = default) =>
+          GetLanguagePairUsageAnalyticsAsync(
+                CreateDateRangeParams(startDate, endDate), groupBy, aggregateBy, page, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
+          string startDate,
+          string endDate,
+          LanguagePairUsageGroupBy? groupBy = null,
+          CustomTagUsageAggregateBy? aggregateBy = null,
+          int? page = null,
+          CancellationToken cancellationToken = default) =>
+          GetLanguagePairUsageAnalyticsAsync(
+                CreateDateRangeParams(startDate, endDate), groupBy?.ToApiValue(), aggregateBy?.ToApiValue(), page, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
+          string startDate,
+          string endDate,
+          string? groupBy,
+          string? aggregateBy = null,
+          int? page = null,
+          CancellationToken cancellationToken = default) =>
+          GetLanguagePairUsageAnalyticsAsync(
+                CreateDateRangeParams(startDate, endDate), groupBy, aggregateBy, page, cancellationToken);
+
     private async Task<AdminUsageReport> GetUsageAnalyticsAsync(
           List<(string Key, string Value)> queryParams,
           string? groupBy,
@@ -168,6 +212,33 @@ namespace DeepL {
                   responseMessage, JsonValueKind.Object, "Custom tag usage analytics")
             .ConfigureAwait(false);
       return JsonUtils.Deserialize<CustomTagUsageReportResult>(element).CustomTagUsageReport;
+    }
+
+    private async Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
+          List<(string Key, string Value)> queryParams,
+          string? groupBy,
+          string? aggregateBy,
+          int? page,
+          CancellationToken cancellationToken) {
+      if (groupBy != null) {
+        queryParams.Add(("group_by", groupBy));
+      }
+
+      if (aggregateBy != null) {
+        queryParams.Add(("aggregate_by", aggregateBy));
+      }
+
+      if (page != null) {
+        queryParams.Add(("page", page.Value.ToString(CultureInfo.InvariantCulture)));
+      }
+
+      using var responseMessage = await _client
+            .ApiGetAsync("v2/admin/analytics/language-pairs", cancellationToken, queryParams).ConfigureAwait(false);
+      await DeepLHttpClient.CheckStatusCodeAsync(responseMessage).ConfigureAwait(false);
+      var element = await ReadElementAsync(
+                  responseMessage, JsonValueKind.Object, "Language pair usage analytics")
+            .ConfigureAwait(false);
+      return JsonUtils.Deserialize<LanguagePairUsageReportResult>(element).LanguagePairUsageReport;
     }
 
     /// <inheritdoc />
@@ -382,6 +453,21 @@ namespace DeepL {
 
       [JsonConverter(typeof(LenientObjectConverter<CustomTagUsageReport>))]
       public CustomTagUsageReport CustomTagUsageReport { get; }
+    }
+
+    /// <summary>Class used for JSON-deserialization of <c>GET /v2/admin/analytics/language-pairs</c> results.</summary>
+    private readonly struct LanguagePairUsageReportResult {
+      /// <summary>
+      ///   Initializes a new instance of <see cref="LanguagePairUsageReportResult" />, used for JSON deserialization.
+      /// </summary>
+      [JsonConstructor]
+      public LanguagePairUsageReportResult(LanguagePairUsageReport? languagePairUsageReport) {
+        LanguagePairUsageReport =
+              languagePairUsageReport ?? new LanguagePairUsageReport(null, null, null, null, null, null);
+      }
+
+      [JsonConverter(typeof(LenientObjectConverter<LanguagePairUsageReport>))]
+      public LanguagePairUsageReport LanguagePairUsageReport { get; }
     }
   }
 }

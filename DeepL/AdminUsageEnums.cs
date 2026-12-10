@@ -19,7 +19,9 @@ namespace DeepL {
 
   /// <summary>
   ///   Options for aggregating the usage in
-  ///   <see cref="IAdminManager.GetCustomTagUsageAnalyticsAsync(DateTime, DateTime, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />.
+  ///   <see cref="IAdminManager.GetCustomTagUsageAnalyticsAsync(DateTime, DateTime, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />
+  ///   and
+  ///   <see cref="IAdminManager.GetLanguagePairUsageAnalyticsAsync(DateTime, DateTime, LanguagePairUsageGroupBy?, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />.
   /// </summary>
   public enum CustomTagUsageAggregateBy {
     /// <summary>Aggregate usage over the entire date range.</summary>
@@ -27,6 +29,15 @@ namespace DeepL {
 
     /// <summary>Aggregate usage by individual day.</summary>
     Day
+  }
+
+  /// <summary>
+  ///   Options for grouping the usage in
+  ///   <see cref="IAdminManager.GetLanguagePairUsageAnalyticsAsync(DateTime, DateTime, LanguagePairUsageGroupBy?, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />.
+  /// </summary>
+  public enum LanguagePairUsageGroupBy {
+    /// <summary>Group usage by API key.</summary>
+    Key
   }
 
   internal static class AdminUsageEnumExtensions {
@@ -45,6 +56,12 @@ namespace DeepL {
                   nameof(aggregateBy),
                   aggregateBy,
                   "Unrecognized aggregate by value")
+          };
+
+    internal static string ToApiValue(this LanguagePairUsageGroupBy groupBy) =>
+          groupBy switch {
+            LanguagePairUsageGroupBy.Key => "key",
+            _ => throw new ArgumentOutOfRangeException(nameof(groupBy), groupBy, "Unrecognized group by value")
           };
   }
 }

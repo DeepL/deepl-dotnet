@@ -54,6 +54,22 @@ namespace DeepLTests.RealApi {
     }
 
     [Fact]
+    public async Task SendsGetV2AdminAnalyticsLanguagePairsAndParsesTheReport() {
+      using var client = RealApiClient.CreateAdminClient();
+
+      var report = await client.GetLanguagePairUsageAnalyticsAsync(
+            WeekAgo,
+            Today,
+            LanguagePairUsageGroupBy.Key,
+            CustomTagUsageAggregateBy.Day);
+
+      Assert.Equal("day", report.AggregateBy);
+      Assert.NotNull(report.StartDate);
+      Assert.NotNull(report.EndDate);
+      Assert.NotNull(report.LanguagePairUsages);
+    }
+
+    [Fact]
     public async Task SendsPostGetAndPutV2AdminDeveloperKeys() {
       using var client = RealApiClient.CreateAdminClient();
 

@@ -1682,6 +1682,33 @@ do {
 } while (page != null);
 ```
 
+`GetLanguagePairUsageAnalyticsAsync()` returns a `LanguagePairUsageReport` with
+the usage per source and target language pair in `LanguagePairUsages`. Use
+`groupBy` to break the usage down by API key (`LanguagePairUsageGroupBy.Key`,
+which sets `ApiKey` and `ApiKeyLabel` on each entry) and `aggregateBy` to
+choose between the whole period (`CustomTagUsageAggregateBy.Period`, the
+default) and per-day usage (`CustomTagUsageAggregateBy.Day`, which sets
+`UsageDate`). Both also accept the API value as a string (`"key"`, `"day"`),
+sent as given. `report.GroupBy` is empty when the request had no grouping. The
+results are paginated like the custom tag usage. Dates follow the same
+`DateTime` and string rules as above, but the API only accepts a `startDate`
+that is not after the current UTC day and at most 63 days before it, and has
+data up to the previous UTC day; other start dates throw a `DeepLException`.
+Accounts without language pair-level data get an empty `LanguagePairUsages`.
+
+```c#
+var report = await adminClient.GetLanguagePairUsageAnalyticsAsync(
+      DateTime.UtcNow.AddDays(-14),
+      DateTime.UtcNow.AddDays(-1),
+      LanguagePairUsageGroupBy.Key,
+      CustomTagUsageAggregateBy.Day);
+foreach (var pairUsage in report.LanguagePairUsages) {
+  Console.WriteLine(
+        $"{pairUsage.UsageDate:yyyy-MM-dd} {pairUsage.SourceLanguage}->{pairUsage.TargetLanguage} " +
+        $"{pairUsage.ApiKeyLabel}: {pairUsage.Usage.TotalCharacters}");
+}
+```
+
 ### Exceptions
 
 All library functions may raise `DeepLException` or one of its subclasses.
