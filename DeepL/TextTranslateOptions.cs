@@ -13,6 +13,7 @@ namespace DeepL {
   ///   translate functions.
   /// </summary>
   public sealed class TextTranslateOptions : BaseRequestOptions {
+#pragma warning disable CS0618 // The constructors keep setting the deprecated options they always set.
     /// <summary>Initializes a new <see cref="TextTranslateOptions" /> object.</summary>
     public TextTranslateOptions() { }
 
@@ -83,6 +84,8 @@ namespace DeepL {
       TranslationMemory = Argument.NotNull(translationMemory, nameof(translationMemory)).TranslationMemoryId;
     }
 
+#pragma warning restore CS0618
+
     /// <summary>
     ///   Specifies additional context to influence translations, that is not translated itself.
     ///   Characters in the `context` parameter are not counted toward billing.
@@ -107,6 +110,7 @@ namespace DeepL {
     ///   <see cref="MultilingualGlossaryInfo" />, which converts to its ID.
     /// </summary>
     /// <remarks>Cannot be used together with <see cref="GlossaryIds" />.</remarks>
+    [Obsolete("Use Customizations.GlossaryIds instead. Will be removed in the next major version.")]
     public string? Glossary { get; set; }
 
     /// <summary>
@@ -119,12 +123,14 @@ namespace DeepL {
     ///   If the source language is omitted, DeepL detects it and every listed glossary must contain a
     ///   dictionary for the detected language pair.
     /// </remarks>
+    [Obsolete("Use Customizations.GlossaryIds instead. Will be removed in the next major version.")]
     public List<string> GlossaryIds { get; set; } = new List<string>();
 
     /// <summary>
     ///   Specifies a style rule to use with the translation: its ID, or a <see cref="StyleRuleInfo" />, which
     ///   converts to its ID.
     /// </summary>
+    [Obsolete("Use Customizations.StyleRule instead. Will be removed in the next major version.")]
     public string? StyleRule { get; set; }
 
     /// <summary>
@@ -139,9 +145,11 @@ namespace DeepL {
     ///   Specifies a translation memory to use with the translation: its ID, or a <see cref="TranslationMemoryInfo" />,
     ///   which converts to its ID.
     /// </summary>
+    [Obsolete("Use Customizations.TranslationMemories instead. Will be removed in the next major version.")]
     public string? TranslationMemory { get; set; }
 
     /// <summary>Specifies the minimum similarity threshold for translation memory matches (0-100).</summary>
+    [Obsolete("Use Customizations.TranslationMemories instead. Will be removed in the next major version.")]
     public int? TranslationMemoryThreshold { get; set; }
 
     /// <summary>
@@ -213,6 +221,19 @@ namespace DeepL {
     ///   A list of custom instructions to guide the translation.
     ///   Maximum of 10 instructions, each with a maximum length of 300 characters. An entry must not be <c>null</c>.
     /// </summary>
+    [Obsolete("Use Customizations.CustomInstructions instead. Will be removed in the next major version.")]
     public List<string> CustomInstructions { get; } = new List<string>();
+
+    /// <summary>
+    ///   Customizations of the translation (glossaries, style rule, custom instructions, translation memories, example
+    ///   documents), sent as the <c>customizations</c> object. Replaces the deprecated <see cref="Glossary" />,
+    ///   <see cref="GlossaryIds" />, <see cref="StyleRule" />, <see cref="TranslationMemory" />,
+    ///   <see cref="TranslationMemoryThreshold" /> and <see cref="CustomInstructions" /> options.
+    /// </summary>
+    /// <remarks>
+    ///   Setting it together with <see cref="StyleProfile" /> or any of the options it replaces throws a
+    ///   <see cref="CustomizationsConflictException" /> without sending a request.
+    /// </remarks>
+    public TranslationCustomizations? Customizations { get; set; }
   }
 }

@@ -5,6 +5,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Added `TextTranslateOptions.Customizations`, a `TranslationCustomizations` object sent as the `customizations`
+  object of text translation, with `GlossaryIds`, `StyleRule`, `CustomInstructions`, `TranslationMemories` (a list of
+  `TranslationMemoryCustomization` with `TranslationMemory` and `Threshold`), `ExampleDocumentIds` and `OnNoMatch`
+  (`OnNoMatch.Fail`, `OnNoMatch.Skip` or any string). Only set properties are sent. Combining it with `Glossary`,
+  `GlossaryIds`, `StyleRule`, `StyleProfile`, `TranslationMemory`, `TranslationMemoryThreshold` or
+  `CustomInstructions` throws the new `CustomizationsConflictException`, an `ArgumentException`, without sending a
+  request.
+- Added `TextResult.Customizations`, a `TextResultCustomizations` with `GlossaryIds`, `SkippedTranslationMemories`
+  (`SkippedTranslationMemory` with `TranslationMemoryId` and `Reason`) and `TranslationMemorySearchCapped`; `null` if
+  the response does not contain them.
+
+### Deprecated
+- Deprecated `TextTranslateOptions.Glossary`, `GlossaryIds`, `StyleRule`, `TranslationMemory`,
+  `TranslationMemoryThreshold` and `CustomInstructions` with `[Obsolete]`; use `Customizations.GlossaryIds`,
+  `Customizations.StyleRule`, `Customizations.TranslationMemories` and `Customizations.CustomInstructions` instead.
+  They keep working until the next major version. `DocumentTranslateOptions` is unchanged.
+
 ### Fixed
 - Update `System.Text.Json` to 10.0.16 for netstandard2.0 (CVE-2026-128145).
 

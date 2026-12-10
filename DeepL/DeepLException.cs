@@ -156,4 +156,17 @@ namespace DeepL {
     /// </summary>
     public TranslationMemoryJob? Job { get; }
   }
+
+  /// <summary>
+  ///   Exception thrown by <see cref="DeepLClient.TranslateTextAsync(string, string?, string, TextTranslateOptions?, System.Threading.CancellationToken)" />
+  ///   before sending a request, when <see cref="TextTranslateOptions.Customizations" /> is set together with
+  ///   <see cref="TextTranslateOptions.StyleProfile" /> or one of the deprecated options it replaces. The message names
+  ///   the conflicting option.
+  /// </summary>
+  public sealed class CustomizationsConflictException : ArgumentException {
+    /// <summary>Initializes a new instance of the <see cref="CustomizationsConflictException" /> class.</summary>
+    /// <param name="message">The message that describes the error.</param>
+    public CustomizationsConflictException(string message) : base(message) {
+    }
+  }
 }

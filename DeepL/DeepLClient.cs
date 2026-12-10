@@ -717,6 +717,8 @@ namespace DeepL {
           string? sourceLanguageCode,
           string targetLanguageCode,
           TextTranslateOptions? options) {
+      CheckCustomizationsConflict(options);
+#pragma warning disable CS0618 // The deprecated options keep working until the next major version.
       var requestData = CreateCommonHttpParams(
             sourceLanguageCode,
             targetLanguageCode,
@@ -801,8 +803,90 @@ namespace DeepL {
         requestData["custom_instructions"] =
               Argument.NoNullEntries(options.CustomInstructions, nameof(options.CustomInstructions));
       }
+#pragma warning restore CS0618
+
+      if (options.Customizations != null) {
+        requestData["customizations"] = CreateCustomizationsParams(options.Customizations);
+      }
 
       return requestData;
+    }
+
+    /// <summary>
+    ///   Throws <see cref="CustomizationsConflictException" /> if <see cref="TextTranslateOptions.Customizations" /> is set
+    ///   together with an option it cannot be combined with, naming the first one.
+    /// </summary>
+    private static void CheckCustomizationsConflict(TextTranslateOptions? options) {
+      if (options?.Customizations == null) {
+        return;
+      }
+
+#pragma warning disable CS0618 // Checks the deprecated options that Customizations replaces.
+      var conflicts = new (string Name, bool IsSet)[] {
+        (nameof(options.Glossary), options.Glossary != null),
+        (nameof(options.GlossaryIds), options.GlossaryIds?.Count > 0),
+        (nameof(options.StyleRule), options.StyleRule != null),
+        (nameof(options.StyleProfile), options.StyleProfile != null),
+        (nameof(options.TranslationMemory), options.TranslationMemory != null),
+        (nameof(options.TranslationMemoryThreshold), options.TranslationMemoryThreshold != null),
+        (nameof(options.CustomInstructions), options.CustomInstructions.Count > 0),
+      };
+#pragma warning restore CS0618
+      foreach (var (name, isSet) in conflicts) {
+        if (isSet) {
+          throw new CustomizationsConflictException($"Customizations cannot be combined with {name}");
+        }
+      }
+    }
+
+    /// <summary>Returns the <c>customizations</c> JSON object, with only the set properties.</summary>
+    private static Dictionary<string, object?> CreateCustomizationsParams(TranslationCustomizations customizations) {
+      const string prefix = nameof(TextTranslateOptions.Customizations) + ".";
+      var result = new Dictionary<string, object?>();
+      if (customizations.GlossaryIds != null) {
+        result["glossary_ids"] =
+              Argument.NoNullEntries(customizations.GlossaryIds, prefix + nameof(customizations.GlossaryIds));
+      }
+
+      if (customizations.StyleRule != null) {
+        result["style_rule_id"] = customizations.StyleRule;
+      }
+
+      if (customizations.CustomInstructions != null) {
+        result["custom_instructions"] = Argument.NoNullEntries(
+              customizations.CustomInstructions,
+              prefix + nameof(customizations.CustomInstructions));
+      }
+
+      if (customizations.TranslationMemories != null) {
+        var name = prefix + nameof(customizations.TranslationMemories);
+        result["translation_memories"] = Argument.NoNullEntries(customizations.TranslationMemories, name)
+              .Select(
+                    entry => {
+                      var memory = new Dictionary<string, object?> {
+                        ["id"] = entry.TranslationMemory ??
+                                 throw new ArgumentNullException(name, "A translation memory entry has no TranslationMemory")
+                      };
+                      if (entry.Threshold != null) {
+                        memory["threshold"] = entry.Threshold.Value;
+                      }
+
+                      return memory;
+                    })
+              .ToArray();
+      }
+
+      if (customizations.ExampleDocumentIds != null) {
+        result["example_document_ids"] = Argument.NoNullEntries(
+              customizations.ExampleDocumentIds,
+              prefix + nameof(customizations.ExampleDocumentIds));
+      }
+
+      if (customizations.OnNoMatch != null) {
+        result["on_no_match"] = customizations.OnNoMatch;
+      }
+
+      return result;
     }
 
     /// <summary>Returns the tags of a tag list option as an array, splitting entries that hold comma-separated tags.</summary>
@@ -855,7 +939,7 @@ namespace DeepL {
       CheckOptionalId(styleId, "StyleRule");
       CheckOptionalId(styleProfileId, "StyleProfile");
       CheckOptionalId(translationMemoryId, "TranslationMemory");
-      if (glossaryIds != null) Argument.NoNullEntries(glossaryIds, nameof(TextTranslateOptions.GlossaryIds));
+      if (glossaryIds != null) Argument.NoNullEntries(glossaryIds, "GlossaryIds");
       if (glossaryIds != null && glossaryIds.Any(id => id != null && string.IsNullOrWhiteSpace(id))) {
         throw new ArgumentException("GlossaryIds must not contain empty or whitespace-only IDs", "GlossaryIds");
       }

@@ -32,6 +32,26 @@ namespace DeepL.Model {
     ///   would be marked <see langword="internal" />, but needs to be <see langword="public" /> for JSON deserialization.
     ///   In future this function may have backwards-incompatible changes.
     /// </remarks>
+    public TextResult(
+          string text,
+          string detectedSourceLanguageCode,
+          long billedCharacters,
+          string? modelTypeUsed,
+          string? tagHandlingVersion)
+          : this(text, detectedSourceLanguageCode, billedCharacters, modelTypeUsed, tagHandlingVersion, null) { }
+
+    /// <summary>Initializes a new instance of <see cref="TextResult" />.</summary>
+    /// <param name="text">Translated text.</param>
+    /// <param name="detectedSourceLanguageCode">The detected language code of the input text.</param>
+    /// <param name="billedCharacters">The number of characters billed for the text.</param>
+    /// <param name="modelTypeUsed">Indicates the translation model used, but is null unless the modelType option is specified.</param>
+    /// <param name="tagHandlingVersion">The tag handling version used, or null if the response does not contain it.</param>
+    /// <param name="customizations">The customizations applied to the text, or null if the response does not contain them.</param>
+    /// <remarks>
+    ///   The constructor for this class (and all other Model classes) should not be used by library users. Ideally it
+    ///   would be marked <see langword="internal" />, but needs to be <see langword="public" /> for JSON deserialization.
+    ///   In future this function may have backwards-incompatible changes.
+    /// </remarks>
     /// <exception cref="DeepLException">If <paramref name="detectedSourceLanguageCode" /> is null.</exception>
     [JsonConstructor]
     public TextResult(
@@ -39,7 +59,8 @@ namespace DeepL.Model {
           string detectedSourceLanguageCode,
           long billedCharacters,
           string? modelTypeUsed,
-          string? tagHandlingVersion) {
+          string? tagHandlingVersion,
+          TextResultCustomizations? customizations) {
       Text = text;
       // Raised here so that a response without the field fails with a DeepLException, not a NullReferenceException.
       DetectedSourceLanguageCode = LanguageCode.Standardize(
@@ -48,6 +69,7 @@ namespace DeepL.Model {
       BilledCharacters = billedCharacters;
       ModelTypeUsed = modelTypeUsed;
       TagHandlingVersion = tagHandlingVersion;
+      Customizations = customizations;
     }
 
     /// <summary>The translated text.</summary>
@@ -72,6 +94,13 @@ namespace DeepL.Model {
     [JsonPropertyName("tag_handling_version")]
     [JsonConverter(typeof(LenientStringConverter))]
     public string? TagHandlingVersion { get; }
+
+    /// <summary>
+    ///   The customizations applied to the text, for example the glossaries used with
+    ///   <see cref="DeepL.TranslationCustomizations.OnNoMatch" />; null if the response does not contain them.
+    /// </summary>
+    [JsonPropertyName("customizations")]
+    public TextResultCustomizations? Customizations { get; }
 
     /// <summary>Returns the translated text.</summary>
     /// <returns>The translated text.</returns>

@@ -6,12 +6,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using DeepL;
 using DeepL.Model;
 using RichardSzalay.MockHttp;
 using Xunit;
+
+// Tests of the deprecated text options, which keep working until the next major version.
+#pragma warning disable CS0618
 
 namespace DeepLTests.Offline {
   public sealed class TranslateTextTest : OfflineTest {
@@ -522,6 +526,143 @@ namespace DeepLTests.Offline {
       foreach (var option in options) {
         await Assert.ThrowsAsync<ArgumentException>(() => client.TranslateTextAsync("a", null, "DE", option));
       }
+    }
+
+    private static JsonElement Json(string json) {
+      using var document = JsonDocument.Parse(json);
+      return document.RootElement.Clone();
+    }
+
+    [Fact]
+    public Task SendsAllCustomizations() {
+      var glossary = new GlossaryInfo("g2", "n", true, "en", "de", DateTime.UtcNow, 1);
+      var multilingualGlossary =
+            new MultilingualGlossaryInfo("g3", "n", new MultilingualGlossaryDictionaryInfo[0], DateTime.UtcNow);
+      var styleRule = new StyleRuleInfo("s1", "n", DateTime.UtcNow, DateTime.UtcNow, "en", 1, null, null);
+      var translationMemory = new TranslationMemoryInfo("tm1", "n", "en", new[] { "de" }, 1);
+      var options = new TextTranslateOptions {
+        Customizations = new TranslationCustomizations {
+          GlossaryIds = new List<string> { "g1", glossary!, multilingualGlossary! },
+          StyleRule = styleRule,
+          CustomInstructions = new List<string> { "Be concise" },
+          TranslationMemories = new[] {
+            new TranslationMemoryCustomization(translationMemory!, 80), new TranslationMemoryCustomization("tm2")
+          },
+          ExampleDocumentIds = new List<string> { "d1" },
+          OnNoMatch = OnNoMatch.Skip
+        }
+      };
+      return Translate(
+            options,
+            ("customizations",
+             Json(
+                   "{\"glossary_ids\":[\"g1\",\"g2\",\"g3\"],\"style_rule_id\":\"s1\"," +
+                   "\"custom_instructions\":[\"Be concise\"]," +
+                   "\"translation_memories\":[{\"id\":\"tm1\",\"threshold\":80},{\"id\":\"tm2\"}]," +
+                   "\"example_document_ids\":[\"d1\"],\"on_no_match\":\"skip\"}")));
+    }
+
+    [Fact]
+    public Task SendsOnlySetCustomizations() =>
+          Translate(
+                new TextTranslateOptions {
+                  Customizations = new TranslationCustomizations { CustomInstructions = new List<string> { "Be concise" } }
+                },
+                ("customizations", Json("{\"custom_instructions\":[\"Be concise\"]}")));
+
+    [Fact]
+    public Task SendsEmptyCustomizationsAsEmptyObject() =>
+          Translate(
+                new TextTranslateOptions { Customizations = new TranslationCustomizations() },
+                ("customizations", Json("{}")));
+
+    [Theory]
+    [InlineData("Glossary")]
+    [InlineData("GlossaryIds")]
+    [InlineData("StyleRule")]
+    [InlineData("StyleProfile")]
+    [InlineData("TranslationMemory")]
+    [InlineData("TranslationMemoryThreshold")]
+    [InlineData("CustomInstructions")]
+    public async Task ThrowsCustomizationsConflictExceptionWhenCombinedWithFlatOption(string option) {
+      var options = new TextTranslateOptions { Customizations = new TranslationCustomizations() };
+      switch (option) {
+        case "Glossary":
+          options.Glossary = "g1";
+          break;
+        case "GlossaryIds":
+          options.GlossaryIds.Add("g1");
+          break;
+        case "StyleRule":
+          options.StyleRule = "s1";
+          break;
+        case "StyleProfile":
+          options.StyleProfile = "sp1";
+          break;
+        case "TranslationMemory":
+          options.TranslationMemory = "tm1";
+          break;
+        case "TranslationMemoryThreshold":
+          options.TranslationMemoryThreshold = 80;
+          break;
+        case "CustomInstructions":
+          options.CustomInstructions.Add("Be concise");
+          break;
+      }
+
+      // No request is declared: a sent request would fail with InvalidOperationException instead.
+      var exception = await Assert.ThrowsAsync<CustomizationsConflictException>(
+            () => CreateClient().TranslateTextAsync("a", null, "DE", options));
+      Assert.IsAssignableFrom<ArgumentException>(exception);
+      Assert.Equal($"Customizations cannot be combined with {option}", exception.Message);
+    }
+
+    [Fact]
+    public async Task ParsesCustomizations() {
+      Expect(HttpMethod.Post, "v2/translate")
+            .RespondJson(
+                  "{\"translations\":[{\"detected_source_language\":\"EN\",\"text\":\"Hallo\",\"billed_characters\":5," +
+                  "\"customizations\":{\"glossary_ids\":[\"g1\"],\"skipped_translation_memories\":" +
+                  "[{\"translation_memory_id\":\"tm2\",\"reason\":\"language_pair_not_supported\"}]," +
+                  "\"translation_memory_search_capped\":true}}," +
+                  "{\"detected_source_language\":\"EN\",\"text\":\"Welt\",\"billed_characters\":5," +
+                  "\"customizations\":{\"glossary_ids\":[]}}]}");
+      var results = await CreateClient().TranslateTextAsync(new[] { "Hello", "World" }, null, "DE");
+
+      var first = results[0].Customizations!;
+      Assert.Equal(new[] { "g1" }, first.GlossaryIds);
+      var skipped = Assert.Single(first.SkippedTranslationMemories!);
+      Assert.Equal("tm2", skipped.TranslationMemoryId);
+      Assert.Equal("language_pair_not_supported", skipped.Reason);
+      Assert.True(first.TranslationMemorySearchCapped);
+
+      var second = results[1].Customizations!;
+      Assert.Empty(second.GlossaryIds!);
+      Assert.Null(second.SkippedTranslationMemories);
+      Assert.Null(second.TranslationMemorySearchCapped);
+    }
+
+    [Fact]
+    public async Task ParsesMissingCustomizationsFieldsAsNull() {
+      Expect(HttpMethod.Post, "v2/translate")
+            .RespondJson(
+                  "{\"translations\":[{\"detected_source_language\":\"EN\",\"text\":\"a\",\"billed_characters\":1}," +
+                  "{\"detected_source_language\":\"DE\",\"text\":\"b\",\"billed_characters\":2," +
+                  "\"customizations\":{}}," +
+                  "{\"detected_source_language\":\"FR\",\"text\":\"c\",\"billed_characters\":3," +
+                  "\"customizations\":{\"skipped_translation_memories\":[{}]}}]}");
+      var results = await CreateClient().TranslateTextAsync(new[] { "a", "b", "c" }, null, "DE");
+
+      Assert.Null(results[0].Customizations);
+      Assert.Null(results[1].Customizations!.GlossaryIds);
+      Assert.Null(results[1].Customizations!.SkippedTranslationMemories);
+      Assert.Null(results[1].Customizations!.TranslationMemorySearchCapped);
+      var skipped = Assert.Single(results[2].Customizations!.SkippedTranslationMemories!);
+      Assert.Null(skipped.TranslationMemoryId);
+      Assert.Null(skipped.Reason);
+      Assert.Equal(new[] { "a", "b", "c" }, results.Select(result => result.Text));
+      Assert.Equal(new[] { "en", "de", "fr" }, results.Select(result => result.DetectedSourceLanguageCode));
+      Assert.Equal(new long[] { 1, 2, 3 }, results.Select(result => result.BilledCharacters));
     }
 
     [Fact]

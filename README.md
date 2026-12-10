@@ -95,8 +95,19 @@ The `TextResult` contains:
 - the translated text,
 - the detected source language code,
 - the number of characters billed for the text,
-- the translation model type used (only non-null if the ModelType option is specified), and
-- the tag handling version used, `TagHandlingVersion` (`null` if the response does not contain it).
+- the translation model type used (only non-null if the ModelType option is specified),
+- the tag handling version used, `TagHandlingVersion` (`null` if the response does not contain it), and
+- the customizations applied to the text, `Customizations` (`null` if the response does not contain them), a
+  `TextResultCustomizations` with:
+  - `GlossaryIds`: the IDs of the glossaries applied to the text; empty if every glossary was skipped. Returned when
+    the request sets `Customizations.OnNoMatch` together with glossaries.
+  - `SkippedTranslationMemories`: the translation memories left out, each with `TranslationMemoryId` and `Reason`
+    (a string such as `"not_found"` or `"language_pair_not_supported"`). Returned only for requests listing several
+    translation memories.
+  - `TranslationMemorySearchCapped`: `true` if the translation memories were too large to search in full. Returned
+    only for requests listing several translation memories.
+
+  Each of these is `null` if the response does not contain it.
 
 A response without translations, with fewer translations than texts sent, or without the detected source language
 raises a `DeepLException`.
@@ -160,12 +171,53 @@ foreach (var formality in new[] { Formality.Less, Formality.More }) {
   - `Formality.PreferMore`: more formality, if available for the specified target language, otherwise default.
 - `FormalityValue`: the `formality` value as a string, sent unchanged instead
   of `Formality` if set. Use it for values the enum does not have.
-- `Glossary`: specifies a glossary to use with translation: its ID, or a
+- `Customizations`: a `TranslationCustomizations` object, sent as the
+  `customizations` object. Only the properties you set are sent; an empty
+  `TranslationCustomizations` is sent as `{}`. Limits and values are checked by
+  the API, not by the library. Its properties:
+  - `GlossaryIds`: glossaries to use (up to 5): their IDs, or `GlossaryInfo` and
+    `MultilingualGlossaryInfo` objects, which convert to their IDs.
+  - `StyleRule`: a style rule to use: its ID, or a `StyleRuleInfo`.
+  - `CustomInstructions`: instructions to guide the translation (up to 10, each
+    up to 300 characters).
+  - `TranslationMemories`: translation memories to use (up to 5), each a
+    `TranslationMemoryCustomization` with `TranslationMemory` (its ID, or a
+    `TranslationMemoryInfo`) and an optional `Threshold` (50 to 100, API default
+    75). The API applies the best match across all of them. One threshold
+    applies to all: set it on the first entry or give every entry the same value.
+  - `ExampleDocumentIds`: IDs of example documents to use.
+  - `OnNoMatch`: what happens to a text when a glossary in `GlossaryIds` has no
+    dictionary for its language pair: `OnNoMatch.Fail` (`"fail"`, the API
+    default) rejects the request, `OnNoMatch.Skip` (`"skip"`) translates that
+    text without that glossary. Any other string is sent unchanged. The
+    glossaries applied are returned in `TextResult.Customizations.GlossaryIds`.
+
+  Setting `Customizations` together with `Glossary`, `GlossaryIds`,
+  `StyleRule`, `StyleProfile`, `TranslationMemory`,
+  `TranslationMemoryThreshold` or `CustomInstructions` throws a
+  `CustomizationsConflictException` (an `ArgumentException`) naming the
+  option, without sending a request.
+
+  ```c#
+  var result = await client.TranslateTextAsync(
+      "The artist was awarded a prize.",
+      "EN",
+      "DE",
+      new TextTranslateOptions {
+        Customizations = new TranslationCustomizations {
+          GlossaryIds = new List<string> { "YOUR_GLOSSARY_ID" },
+          TranslationMemories = new[] { new TranslationMemoryCustomization("YOUR_TM_ID", 80) },
+          CustomInstructions = new List<string> { "Use a formal tone" },
+          OnNoMatch = OnNoMatch.Skip
+        }
+      });
+  ```
+- `Glossary` (deprecated, use `Customizations.GlossaryIds`): specifies a glossary to use with translation: its ID, or a
   `GlossaryInfo` or `MultilingualGlossaryInfo` (they convert to their ID). An
   empty or whitespace-only ID throws an `ArgumentException` without sending a
   request; the same holds for `StyleRule`, `StyleProfile` and
   `TranslationMemory`.
-- `GlossaryIds`: specifies multiple glossaries to use with translation (up to 5),
+- `GlossaryIds` (deprecated, use `Customizations.GlossaryIds`): specifies multiple glossaries to use with translation (up to 5),
   as a list of glossary IDs; `GlossaryInfo` and `MultilingualGlossaryInfo`
   objects can be added to it as well, for example
   `GlossaryIds = { "YOUR_GLOSSARY_ID", glossaryInfo }`. Glossaries are applied in
@@ -173,7 +225,7 @@ foreach (var formality in new[] { Formality.Less, Formality.More }) {
   with `Glossary`. An empty or whitespace-only entry throws an
   `ArgumentException`. A `null` entry throws an `ArgumentNullException`; the
   same holds for the tag lists and `CustomInstructions`.
-- `StyleRule`: specifies a style rule to use with translation: its ID, or a
+- `StyleRule` (deprecated, use `Customizations.StyleRule`): specifies a style rule to use with translation: its ID, or a
   `StyleRuleInfo`.
 - `StyleProfile`: specifies a style profile to use with translation: its ID, or
   a `StyleProfile` object (or pass the `StyleProfile` to the constructor). The
@@ -181,17 +233,18 @@ foreach (var formality in new[] { Formality.Less, Formality.More }) {
   component that does not fit the language pair is left out. The source
   language is not required. It cannot be combined with `Glossary`,
   `GlossaryIds`, `StyleRule`, `TranslationMemory`, `TranslationMemoryThreshold`
-  or `CustomInstructions`; the API rejects such a request.
-- `TranslationMemory`: specifies a translation memory to use with translation:
+  or `CustomInstructions`; the API rejects such a request. Combined with
+  `Customizations` it throws a `CustomizationsConflictException`.
+- `TranslationMemory` (deprecated, use `Customizations.TranslationMemories`): specifies a translation memory to use with translation:
   its ID, or a `TranslationMemoryInfo`.
-- `TranslationMemoryThreshold`: specifies the minimum matching percentage
+- `TranslationMemoryThreshold` (deprecated, use `Customizations.TranslationMemories`): specifies the minimum matching percentage
   (0 to 100) for translation memory matches. We recommend a minimum
   threshold of 75%.
 - `Context`: specifies additional context to influence translations, that is not
   translated itself. Characters in the `context` parameter are not counted toward billing.
   See the [API documentation][api-docs-context-param] for more information and
   example usage.
-- `CustomInstructions`: an array of instructions to customize the translation behavior.
+- `CustomInstructions` (deprecated, use `Customizations.CustomInstructions`): an array of instructions to customize the translation behavior.
   Up to 10 custom instructions can be specified, each with a maximum of 300 characters.
   Important: The target language must be `de`, `en`, `es`, `fr`, `it`, `ja`, `ko`, `zh`
   or any variants of these languages.
@@ -653,16 +706,19 @@ var mergedGlossary = await client.UpdateMultilingualGlossaryAsync(
 
 #### Using a stored glossary
 
-You can use a stored glossary for text (or document) translation by setting the
-`TextTranslateOptions` `Glossary` property to the glossary ID or the glossary
-object (or the same property of `DocumentTranslateOptions`):
+You can use a stored glossary for text translation by adding the glossary ID or
+the glossary object to `Customizations.GlossaryIds` of `TextTranslateOptions`,
+and for document translation by setting the `Glossary` property of
+`DocumentTranslateOptions`:
 
 ```c#
 var resultWithGlossary = await client.TranslateTextAsync(
     "The artist was awarded a prize.",
     "EN",
     "DE",
-    new TextTranslateOptions { Glossary = glossaryEnToDe });
+    new TextTranslateOptions {
+      Customizations = new TranslationCustomizations { GlossaryIds = new List<string> { glossaryEnToDe } }
+    });
 // resultWithGlossary.Text == "Der Maler wurde mit einem Gewinn ausgezeichnet."
 // Without using a glossary: "Der Künstler wurde mit einem Preis ausgezeichnet."
 ```
@@ -773,10 +829,11 @@ Style rules allow you to customize your translations using a managed, shared lis
 of rules for style, formatting, and more. Multiple style rules can be stored with
 your account, each with a user-specified name and a uniquely-assigned ID.
 
-Style rules can be applied to both text and document translation by setting the
-`StyleRule` property of `TextTranslateOptions` or `DocumentTranslateOptions`
-(the ID or a `StyleRuleInfo`), or by passing a
-`StyleRuleInfo` to their constructor.
+Style rules can be applied to text translation by setting
+`Customizations.StyleRule` of `TextTranslateOptions`, and to document
+translation by setting the `StyleRule` property of `DocumentTranslateOptions`
+(the ID or a `StyleRuleInfo`), or by passing a `StyleRuleInfo` to its
+constructor.
 
 Every `DeepLClient` method that takes a style rule ID also has an overload
 taking a `StyleRuleInfo` object instead, and every method that takes a custom
@@ -1214,25 +1271,11 @@ await client.DeleteTranslationMemoryAsync("YOUR_TM_ID");
 
 #### Using a translation memory in translations
 
-You can use a translation memory for text translation by setting the
-`TranslationMemory` property in `TextTranslateOptions` to its ID or a
-`TranslationMemoryInfo`. Optionally, set
-`TranslationMemoryThreshold` to control the minimum similarity score for matches:
-
-```c#
-var result = await client.TranslateTextAsync(
-    "Hello, world!",
-    "EN",
-    "DE",
-    new TextTranslateOptions {
-      TranslationMemory = "YOUR_TM_ID",
-      TranslationMemoryThreshold = 80
-    });
-Console.WriteLine(result.Text);
-```
-
-You can also construct `TextTranslateOptions` using a `TranslationMemoryInfo`
-object:
+You can use up to 5 translation memories for text translation by adding
+`TranslationMemoryCustomization` entries to `Customizations.TranslationMemories`
+of `TextTranslateOptions`. Each takes the translation memory's ID or a
+`TranslationMemoryInfo`, and optionally a threshold, the minimum similarity score
+for matches. One threshold applies to all entries:
 
 ```c#
 var translationMemories = await client.ListTranslationMemoriesAsync();
@@ -1242,14 +1285,20 @@ var result = await client.TranslateTextAsync(
     "Hello, world!",
     "EN",
     "DE",
-    new TextTranslateOptions(tm) { TranslationMemoryThreshold = 80 });
+    new TextTranslateOptions {
+      Customizations = new TranslationCustomizations {
+        TranslationMemories = new[] {
+          new TranslationMemoryCustomization("YOUR_TM_ID", 80), new TranslationMemoryCustomization(tm)
+        }
+      }
+    });
 Console.WriteLine(result.Text);
+Console.WriteLine(result.Customizations?.TranslationMemorySearchCapped);
 ```
 
 Translation memories are also supported for document translation. Set the
 `TranslationMemory` property (and optionally `TranslationMemoryThreshold`), or
-construct `DocumentTranslateOptions` using a `TranslationMemoryInfo` object, in
-the same way as for text translation:
+construct `DocumentTranslateOptions` using a `TranslationMemoryInfo` object:
 
 ```c#
 await client.TranslateDocumentAsync(
