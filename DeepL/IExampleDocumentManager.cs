@@ -15,10 +15,7 @@ namespace DeepL {
     /// <param name="pageSize">Optional number of items per page; the API defaults to 10 and caps it at 100.</param>
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <returns>Array of <see cref="ExampleDocumentInfo" /> objects.</returns>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task<ExampleDocumentInfo[]> ListExampleDocumentsAsync(
           int? page = null,
           int? pageSize = null,
@@ -31,10 +28,7 @@ namespace DeepL {
     /// <exception cref="ArgumentNullException">If <paramref name="exampleDocumentId" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">If <paramref name="exampleDocumentId" /> is empty.</exception>
     /// <exception cref="NotFoundException">If the specified example document was not found.</exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task<ExampleDocumentInfo> GetExampleDocumentAsync(
           string exampleDocumentId,
           CancellationToken cancellationToken = default);
@@ -45,10 +39,7 @@ namespace DeepL {
     /// <returns>An <see cref="ExampleDocumentInfo" /> object for the requested example document.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="exampleDocument" /> is <c>null</c>.</exception>
     /// <exception cref="NotFoundException">If the specified example document was not found.</exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task<ExampleDocumentInfo> GetExampleDocumentAsync(
           ExampleDocumentInfo exampleDocument,
           CancellationToken cancellationToken = default);
@@ -58,10 +49,7 @@ namespace DeepL {
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="exampleDocumentId" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">If <paramref name="exampleDocumentId" /> is empty.</exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task DeleteExampleDocumentAsync(
           string exampleDocumentId,
           CancellationToken cancellationToken = default);
@@ -70,10 +58,7 @@ namespace DeepL {
     /// <param name="exampleDocument">The example document to delete.</param>
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <exception cref="ArgumentNullException">If <paramref name="exampleDocument" /> is <c>null</c>.</exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task DeleteExampleDocumentAsync(
           ExampleDocumentInfo exampleDocument,
           CancellationToken cancellationToken = default);
@@ -107,10 +92,7 @@ namespace DeepL {
     /// <exception cref="ArgumentException">
     ///   If <paramref name="fileName" /> is empty, or <paramref name="contentLength" /> is not positive.
     /// </exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task<ExampleDocumentImport> CreateExampleDocumentImportAsync(
           string fileName,
           long contentLength,
@@ -174,10 +156,7 @@ namespace DeepL {
     /// <exception cref="ArgumentNullException">If <paramref name="jobId" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">If <paramref name="jobId" /> is empty.</exception>
     /// <exception cref="NotFoundException">If the specified job was not found.</exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task<ExampleDocumentJob> GetExampleDocumentJobAsync(
           string jobId,
           CancellationToken cancellationToken = default);
@@ -188,10 +167,7 @@ namespace DeepL {
     /// <returns>An <see cref="ExampleDocumentJob" /> object with the current status.</returns>
     /// <exception cref="ArgumentNullException">If <paramref name="job" /> is <c>null</c>.</exception>
     /// <exception cref="NotFoundException">If the specified job was not found.</exception>
-    /// <exception cref="DeepLException">
-    ///   If any error occurs while communicating with the DeepL API, a
-    ///   <see cref="DeepLException" /> or a derived class will be thrown.
-    /// </exception>
+    /// <exception cref="DeepLException">If any error occurs while communicating with the DeepL API.</exception>
     Task<ExampleDocumentJob> GetExampleDocumentJobAsync(
           ExampleDocumentJob job,
           CancellationToken cancellationToken = default);
