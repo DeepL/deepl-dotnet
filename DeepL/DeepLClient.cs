@@ -834,7 +834,7 @@ namespace DeepL {
 #pragma warning restore CS0618
       foreach (var (name, isSet) in conflicts) {
         if (isSet) {
-          throw new CustomizationsConflictException($"Customizations cannot be combined with {name}");
+          throw new CustomizationsConflictException($"Specify either {name} or Customizations, not both.");
         }
       }
     }

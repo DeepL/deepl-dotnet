@@ -577,14 +577,14 @@ namespace DeepLTests.Offline {
                 ("customizations", Json("{}")));
 
     [Theory]
-    [InlineData("Glossary")]
-    [InlineData("GlossaryIds")]
-    [InlineData("StyleRule")]
-    [InlineData("StyleProfile")]
-    [InlineData("TranslationMemory")]
-    [InlineData("TranslationMemoryThreshold")]
-    [InlineData("CustomInstructions")]
-    public async Task ThrowsCustomizationsConflictExceptionWhenCombinedWithFlatOption(string option) {
+    [InlineData("Glossary", "Specify either Glossary or Customizations, not both.")]
+    [InlineData("GlossaryIds", "Specify either GlossaryIds or Customizations, not both.")]
+    [InlineData("StyleRule", "Specify either StyleRule or Customizations, not both.")]
+    [InlineData("StyleProfile", "Specify either StyleProfile or Customizations, not both.")]
+    [InlineData("TranslationMemory", "Specify either TranslationMemory or Customizations, not both.")]
+    [InlineData("TranslationMemoryThreshold", "Specify either TranslationMemoryThreshold or Customizations, not both.")]
+    [InlineData("CustomInstructions", "Specify either CustomInstructions or Customizations, not both.")]
+    public async Task ThrowsCustomizationsConflictExceptionWhenCombinedWithFlatOption(string option, string message) {
       var options = new TextTranslateOptions { Customizations = new TranslationCustomizations() };
       switch (option) {
         case "Glossary":
@@ -614,7 +614,7 @@ namespace DeepLTests.Offline {
       var exception = await Assert.ThrowsAsync<CustomizationsConflictException>(
             () => CreateClient().TranslateTextAsync("a", null, "DE", options));
       Assert.IsAssignableFrom<ArgumentException>(exception);
-      Assert.Equal($"Customizations cannot be combined with {option}", exception.Message);
+      Assert.Equal(message, exception.Message);
     }
 
     [Fact]
