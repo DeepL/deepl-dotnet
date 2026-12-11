@@ -18,5 +18,10 @@
       automerge: true,
       autoApprove: true,
     },
+    {
+      description: "The tests target net462; xunit.runner.visualstudio 3.x and later need net472",
+      matchPackageNames: ["xunit.runner.visualstudio"],
+      allowedVersions: "<3",
+    },
   ],
 }
