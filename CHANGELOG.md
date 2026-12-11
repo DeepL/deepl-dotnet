@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `TextResult.Customizations`, a `TextResultCustomizations` with `GlossaryIds`, `SkippedTranslationMemories`
   (`SkippedTranslationMemory` with `TranslationMemoryId` and `Reason`) and `TranslationMemorySearchCapped`; `null` if
   the response does not contain them.
+- Added `TextTranslateOptions.ShowTranslationMemoryMatches`, sent as `show_translation_memory_matches` when set, and
+  `TextResultCustomizations.TranslationMemoryMatches`, an array of the new `TranslationMemoryMatch` with
+  `TranslationMemoryId`, `SegmentId`, `MatchScore` and `TextRanges` (the new `TextRange` with `Start` and `End`, in
+  Unicode code points); `null` if the response does not contain it.
 
 ### Deprecated
 - Deprecated `TextTranslateOptions.Glossary`, `GlossaryIds`, `StyleRule`, `TranslationMemory`,

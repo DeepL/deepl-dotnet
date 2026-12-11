@@ -755,6 +755,10 @@ namespace DeepL {
         requestData["translation_memory_threshold"] = options.TranslationMemoryThreshold.Value;
       }
 
+      if (options.ShowTranslationMemoryMatches != null) {
+        requestData["show_translation_memory_matches"] = options.ShowTranslationMemoryMatches.Value;
+      }
+
       if (options.Context != null) {
         requestData["context"] = options.Context;
       }

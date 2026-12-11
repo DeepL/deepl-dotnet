@@ -279,6 +279,34 @@ namespace DeepLTests.Offline {
       return Translate(new TextTranslateOptions(translationMemory), ("translation_memory_id", "tm1"));
     }
 
+    // SendsOnlyRequiredFieldsByDefault covers the unset option.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task SendsShowTranslationMemoryMatches(bool value) =>
+          Translate(
+                new TextTranslateOptions { ShowTranslationMemoryMatches = value },
+                ("show_translation_memory_matches", value));
+
+    [Fact]
+    public Task SendsShowTranslationMemoryMatchesWithCustomizations() =>
+          Translate(
+                new TextTranslateOptions {
+                  Customizations = new TranslationCustomizations {
+                    TranslationMemories = new[] { new TranslationMemoryCustomization("tm1") }
+                  },
+                  ShowTranslationMemoryMatches = true
+                },
+                ("customizations", Json("{\"translation_memories\":[{\"id\":\"tm1\"}]}")),
+                ("show_translation_memory_matches", true));
+
+    [Fact]
+    public Task SendsShowTranslationMemoryMatchesWithStyleProfile() =>
+          Translate(
+                new TextTranslateOptions { StyleProfile = "sp1", ShowTranslationMemoryMatches = true },
+                ("style_profile_id", "sp1"),
+                ("show_translation_memory_matches", true));
+
     [Fact]
     public async Task SendsExtraBodyParametersLast() {
       ExpectJsonFields(
@@ -673,6 +701,37 @@ namespace DeepLTests.Offline {
       Assert.Equal(new[] { "a", "b", "c" }, results.Select(result => result.Text));
       Assert.Equal(new[] { "en", "de", "fr" }, results.Select(result => result.DetectedSourceLanguageCode));
       Assert.Equal(new long[] { 1, 2, 3 }, results.Select(result => result.BilledCharacters));
+    }
+
+    [Fact]
+    public async Task ParsesTranslationMemoryMatches() {
+      Expect(HttpMethod.Post, "v2/translate")
+            .RespondJson(
+                  "{\"translations\":[{\"detected_source_language\":\"EN\",\"text\":\"Hallo Welt\",\"billed_characters\":5," +
+                  "\"customizations\":{\"translation_memory_matches\":[{\"translation_memory_id\":\"tm1\"," +
+                  "\"segment_id\":\"seg1\",\"match_score\":87.5," +
+                  "\"text_ranges\":[{\"start\":0,\"end\":5},{\"start\":6,\"end\":10}]}]}}," +
+                  "{\"detected_source_language\":\"EN\",\"text\":\"b\",\"billed_characters\":1," +
+                  "\"customizations\":{\"translation_memory_matches\":[{\"translation_memory_id\":\"tm1\"," +
+                  "\"segment_id\":\"seg2\",\"match_score\":100}]}}," +
+                  "{\"detected_source_language\":\"EN\",\"text\":\"c\",\"billed_characters\":1," +
+                  "\"customizations\":{\"translation_memory_matches\":[]}}," +
+                  "{\"detected_source_language\":\"EN\",\"text\":\"d\",\"billed_characters\":1," +
+                  "\"customizations\":{\"glossary_ids\":[]}}]}");
+      var results = await CreateClient().TranslateTextAsync(new[] { "a", "b", "c", "d" }, null, "DE");
+
+      var match = Assert.Single(results[0].Customizations!.TranslationMemoryMatches!);
+      Assert.Equal("tm1", match.TranslationMemoryId);
+      Assert.Equal("seg1", match.SegmentId);
+      Assert.Equal(87.5, match.MatchScore);
+      Assert.Equal(new[] { (0, 5), (6, 10) }, match.TextRanges!.Select(range => (range.Start, range.End)));
+
+      var withoutRanges = Assert.Single(results[1].Customizations!.TranslationMemoryMatches!);
+      Assert.Equal(100.0, withoutRanges.MatchScore);
+      Assert.Null(withoutRanges.TextRanges);
+
+      Assert.Empty(results[2].Customizations!.TranslationMemoryMatches!);
+      Assert.Null(results[3].Customizations!.TranslationMemoryMatches);
     }
 
     [Fact]

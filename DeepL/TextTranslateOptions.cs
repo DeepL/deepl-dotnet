@@ -153,6 +153,17 @@ namespace DeepL {
     public int? TranslationMemoryThreshold { get; set; }
 
     /// <summary>
+    ///   Set to <c>true</c> to return the translation memory segments that contributed to each translation in
+    ///   <see cref="TextResultCustomizations.TranslationMemoryMatches" />. Sent as <c>show_translation_memory_matches</c>
+    ///   only if set; the API default is <c>false</c>.
+    /// </summary>
+    /// <remarks>
+    ///   The API rejects the request if it uses no translation memory (through <see cref="Customizations" />,
+    ///   <see cref="TranslationMemory" /> or <see cref="StyleProfile" />).
+    /// </remarks>
+    public bool? ShowTranslationMemoryMatches { get; set; }
+
+    /// <summary>
     ///   Specifies a list of XML tags containing content that should not be translated.
     ///   An entry must not be <c>null</c>.
     /// </summary>

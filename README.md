@@ -106,6 +106,13 @@ The `TextResult` contains:
     translation memories.
   - `TranslationMemorySearchCapped`: `true` if the translation memories were too large to search in full. Returned
     only for requests listing several translation memories.
+  - `TranslationMemoryMatches`: the translation memory segments that contributed to the translation, each a
+    `TranslationMemoryMatch` with `TranslationMemoryId`, `SegmentId`, `MatchScore` (a `double`, up to 100) and
+    `TextRanges`, the parts of the translated text that come from the segment (each a `TextRange` with `Start` and
+    `End`, `null` with `TagHandling`). Empty if nothing from the translation memories reached the output. Returned
+    when the request sets `ShowTranslationMemoryMatches` to `true`. `Start` and `End` are half-open Unicode code
+    point offsets, not .NET `string` (UTF-16) indices; the library passes them through unchanged, so they differ
+    from `string` indices for text with characters outside the Basic Multilingual Plane.
 
   Each of these is `null` if the response does not contain it.
 
@@ -242,6 +249,13 @@ foreach (var formality in new[] { Formality.Less, Formality.More }) {
 - `TranslationMemoryThreshold` (deprecated, use `Customizations.TranslationMemories`): specifies the minimum matching percentage
   (0 to 100) for translation memory matches. We recommend a minimum
   threshold of 75%.
+- `ShowTranslationMemoryMatches`: set to `true` to return the translation memory
+  segments that contributed to each translation in
+  `TextResult.Customizations.TranslationMemoryMatches`. Sent only if set; the
+  API default is `false`. The request must use a translation memory, through
+  `Customizations.TranslationMemories`, `TranslationMemory` or `StyleProfile`;
+  otherwise the API rejects it. It can be combined with `Customizations` and
+  `StyleProfile`. Text translation only.
 - `Context`: specifies additional context to influence translations, that is not
   translated itself. Characters in the `context` parameter are not counted toward billing.
   See the [API documentation][api-docs-context-param] for more information and
@@ -1296,6 +1310,25 @@ var result = await client.TranslateTextAsync(
     });
 Console.WriteLine(result.Text);
 Console.WriteLine(result.Customizations?.TranslationMemorySearchCapped);
+```
+
+Set `ShowTranslationMemoryMatches` to see which translation memory segments
+contributed to the translation:
+
+```c#
+var result = await client.TranslateTextAsync(
+    "Hello, world!",
+    "EN",
+    "DE",
+    new TextTranslateOptions {
+      Customizations = new TranslationCustomizations {
+        TranslationMemories = new[] { new TranslationMemoryCustomization("YOUR_TM_ID") }
+      },
+      ShowTranslationMemoryMatches = true
+    });
+foreach (var match in result.Customizations?.TranslationMemoryMatches ?? new TranslationMemoryMatch[0]) {
+  Console.WriteLine($"{match.SegmentId}: {match.MatchScore}");
+}
 ```
 
 Translation memories are also supported for document translation. Set the

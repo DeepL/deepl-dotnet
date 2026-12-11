@@ -97,7 +97,8 @@ namespace DeepL.Model {
 
     /// <summary>
     ///   The customizations applied to the text, for example the glossaries used with
-    ///   <see cref="DeepL.TranslationCustomizations.OnNoMatch" />; null if the response does not contain them.
+    ///   <see cref="DeepL.TranslationCustomizations.OnNoMatch" /> or the translation memory matches requested with
+    ///   <see cref="DeepL.TextTranslateOptions.ShowTranslationMemoryMatches" />; null if the response does not contain them.
     /// </summary>
     [JsonPropertyName("customizations")]
     public TextResultCustomizations? Customizations { get; }
