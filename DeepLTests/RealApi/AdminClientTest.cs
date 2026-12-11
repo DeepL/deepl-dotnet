@@ -7,6 +7,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DeepL;
 using Xunit;
+using Xunit.Sdk;
 
 namespace DeepLTests.RealApi {
   public sealed class AdminClientTest {
@@ -23,7 +24,7 @@ namespace DeepLTests.RealApi {
         }
       }
 
-      Assert.True(false, $"Developer key {keyId} was not listed after {attempts} attempts");
+      throw new XunitException($"Developer key {keyId} was not listed after {attempts} attempts");
     }
 
     private static readonly DateTime Today = DateTime.UtcNow.Date;
