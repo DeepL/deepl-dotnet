@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [2.1.0] - 2026-12-11
 ### Added
 - Added `TextTranslateOptions.Customizations`, a `TranslationCustomizations` object sent as the `customizations`
   object of text translation, with `GlossaryIds`, `StyleRule`, `CustomInstructions`, `TranslationMemories` (a list of
@@ -941,7 +943,8 @@ Read Changed and Deprecated before upgrading; no public API is removed in this r
 ## [0.1.0] - 2021-11-05
 Initial release.
 
-[Unreleased]: https://github.com/DeepL/deepl-dotnet/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/DeepL/deepl-dotnet/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/DeepL/deepl-dotnet/compare/v2.0.1...v2.1.0
 [2.0.1]: https://github.com/DeepL/deepl-dotnet/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/DeepL/deepl-dotnet/compare/v1.23.0...v2.0.0
 [1.23.0]: https://github.com/DeepL/deepl-dotnet/compare/v1.22.1...v1.23.0
