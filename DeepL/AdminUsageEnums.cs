@@ -19,9 +19,10 @@ namespace DeepL {
 
   /// <summary>
   ///   Options for aggregating the usage in
-  ///   <see cref="IAdminManager.GetCustomTagUsageAnalyticsAsync(DateTime, DateTime, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />.
+  ///   <see cref="IAdminManager.GetCustomTagUsageAnalyticsAsync(DateTime, DateTime, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />
+  ///   and
+  ///   <see cref="IAdminManager.GetLanguagePairUsageAnalyticsAsync(DateTime, DateTime, LanguagePairUsageGroupBy?, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />.
   /// </summary>
-  /// <remarks>Also used by <c>IAdminManager.GetLanguagePairUsageAnalyticsAsync</c>.</remarks>
   public enum CustomTagUsageAggregateBy {
     /// <summary>Aggregate usage over the entire date range.</summary>
     Period,
@@ -30,7 +31,10 @@ namespace DeepL {
     Day
   }
 
-  /// <summary>Options for grouping the usage in <c>IAdminManager.GetLanguagePairUsageAnalyticsAsync</c>.</summary>
+  /// <summary>
+  ///   Options for grouping the usage in
+  ///   <see cref="IAdminManager.GetLanguagePairUsageAnalyticsAsync(DateTime, DateTime, LanguagePairUsageGroupBy?, CustomTagUsageAggregateBy?, int?, System.Threading.CancellationToken)" />.
+  /// </summary>
   public enum LanguagePairUsageGroupBy {
     /// <summary>Group usage by API key.</summary>
     Key

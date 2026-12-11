@@ -251,17 +251,31 @@ namespace DeepL {
           CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///   Retrieves usage per source and target language pair in the date range (both days inclusive, UTC).
-    ///   Paginated: pass <see cref="LanguagePairUsageReport.NextPage" /> as <paramref name="page" /> for the next page.
+    ///   Retrieves usage statistics per source and target language pair within the given date range. Results are
+    ///   paginated; pass the <see cref="LanguagePairUsageReport.NextPage" /> value of a report as
+    ///   <paramref name="page" /> to retrieve the following page. Accounts without language pair-level data get an
+    ///   empty <see cref="LanguagePairUsageReport.LanguagePairUsages" />.
     /// </summary>
-    /// <param name="startDate">Start date; its UTC date is used. At most 63 days back, not in the future.</param>
-    /// <param name="endDate">End date, treated like <paramref name="startDate" />.</param>
+    /// <param name="startDate">
+    ///   Start date of the report. The API counts usage per UTC calendar day and includes both the start and the end
+    ///   day. For a <see cref="DateTime" /> the UTC date of that moment is used: <see cref="DateTimeKind.Local" />
+    ///   values are converted to UTC, <see cref="DateTimeKind.Unspecified" /> values are treated as UTC. For example,
+    ///   local midnight on 2026-10-20 in UTC+2 is sent as 2026-10-19. It must not be after the current UTC day and at
+    ///   most 63 days before it. Otherwise the API rejects the range.
+    /// </param>
+    /// <param name="endDate">
+    ///   End date of the report, treated like <paramref name="startDate" />. Usage data is available up to the
+    ///   previous UTC day.
+    /// </param>
     /// <param name="groupBy">Optional grouping of the usage by API key.</param>
     /// <param name="aggregateBy">Optional aggregation of the usage over the whole period or by day.</param>
     /// <param name="page">Optional page number to retrieve.</param>
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <returns><see cref="LanguagePairUsageReport" /> containing the usage statistics.</returns>
-    /// <exception cref="DeepLException">If the API call fails, including a rejected date range.</exception>
+    /// <exception cref="DeepLException">
+    ///   If any error occurs while communicating with the DeepL API, including a rejected date range, a
+    ///   <see cref="DeepLException" /> or a derived class will be thrown.
+    /// </exception>
     Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
           DateTime startDate,
           DateTime endDate,
@@ -271,17 +285,37 @@ namespace DeepL {
           CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///   Retrieves usage per source and target language pair in the date range (both days inclusive, UTC).
-    ///   Paginated: pass <see cref="LanguagePairUsageReport.NextPage" /> as <paramref name="page" /> for the next page.
+    ///   Retrieves usage statistics per source and target language pair within the given date range. Results are
+    ///   paginated; pass the <see cref="LanguagePairUsageReport.NextPage" /> value of a report as
+    ///   <paramref name="page" /> to retrieve the following page. Accounts without language pair-level data get an
+    ///   empty <see cref="LanguagePairUsageReport.LanguagePairUsages" />.
     /// </summary>
-    /// <param name="startDate">Start date; its UTC date is used. At most 63 days back, not in the future.</param>
-    /// <param name="endDate">End date, treated like <paramref name="startDate" />.</param>
-    /// <param name="groupBy">Grouping as the raw API value, e.g. <c>"key"</c>; null is not sent.</param>
-    /// <param name="aggregateBy">Aggregation as the raw API value, e.g. <c>"day"</c>; null is not sent.</param>
+    /// <param name="startDate">
+    ///   Start date of the report. The API counts usage per UTC calendar day and includes both the start and the end
+    ///   day. For a <see cref="DateTime" /> the UTC date of that moment is used: <see cref="DateTimeKind.Local" />
+    ///   values are converted to UTC, <see cref="DateTimeKind.Unspecified" /> values are treated as UTC. For example,
+    ///   local midnight on 2026-10-20 in UTC+2 is sent as 2026-10-19. It must not be after the current UTC day and at
+    ///   most 63 days before it. Otherwise the API rejects the range.
+    /// </param>
+    /// <param name="endDate">
+    ///   End date of the report, treated like <paramref name="startDate" />. Usage data is available up to the
+    ///   previous UTC day.
+    /// </param>
+    /// <param name="groupBy">
+    ///   Grouping of the usage as the API value, a comma-separated list such as <c>"key"</c>. It is sent as given, so
+    ///   values that <see cref="LanguagePairUsageGroupBy" /> does not have can be used; <c>null</c> is not sent.
+    /// </param>
+    /// <param name="aggregateBy">
+    ///   Aggregation of the usage as the API value, for example <c>"period"</c> or <c>"day"</c>. It is sent as given,
+    ///   so values that <see cref="CustomTagUsageAggregateBy" /> does not have can be used; <c>null</c> is not sent.
+    /// </param>
     /// <param name="page">Optional page number to retrieve.</param>
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <returns><see cref="LanguagePairUsageReport" /> containing the usage statistics.</returns>
-    /// <exception cref="DeepLException">If the API call fails, including a rejected date range.</exception>
+    /// <exception cref="DeepLException">
+    ///   If any error occurs while communicating with the DeepL API, including a rejected date range, a
+    ///   <see cref="DeepLException" /> or a derived class will be thrown.
+    /// </exception>
     Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
           DateTime startDate,
           DateTime endDate,
@@ -291,18 +325,31 @@ namespace DeepL {
           CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///   Retrieves usage per source and target language pair in the date range (both days inclusive, UTC).
-    ///   Paginated: pass <see cref="LanguagePairUsageReport.NextPage" /> as <paramref name="page" /> for the next page.
+    ///   Retrieves usage statistics per source and target language pair within the given date range. Results are
+    ///   paginated; pass the <see cref="LanguagePairUsageReport.NextPage" /> value of a report as
+    ///   <paramref name="page" /> to retrieve the following page. Accounts without language pair-level data get an
+    ///   empty <see cref="LanguagePairUsageReport.LanguagePairUsages" />.
     /// </summary>
-    /// <param name="startDate">Start date as <c>yyyy-MM-dd</c>. At most 63 days back, not in the future.</param>
-    /// <param name="endDate">End date as <c>yyyy-MM-dd</c>.</param>
+    /// <param name="startDate">
+    ///   Start date of the report as a <c>yyyy-MM-dd</c> string, a UTC calendar day. The API includes both the start
+    ///   and the end day. It must not be after the current UTC day and at most 63 days before it. Otherwise the API
+    ///   rejects the range.
+    /// </param>
+    /// <param name="endDate">
+    ///   End date of the report as a <c>yyyy-MM-dd</c> string. Usage data is available up to the previous UTC day.
+    /// </param>
     /// <param name="groupBy">Optional grouping of the usage by API key.</param>
     /// <param name="aggregateBy">Optional aggregation of the usage over the whole period or by day.</param>
     /// <param name="page">Optional page number to retrieve.</param>
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <returns><see cref="LanguagePairUsageReport" /> containing the usage statistics.</returns>
-    /// <exception cref="ArgumentException">If a date is not in <c>yyyy-MM-dd</c> format.</exception>
-    /// <exception cref="DeepLException">If the API call fails, including a rejected date range.</exception>
+    /// <exception cref="ArgumentException">
+    ///   If <paramref name="startDate" /> or <paramref name="endDate" /> is not a <c>yyyy-MM-dd</c> date.
+    /// </exception>
+    /// <exception cref="DeepLException">
+    ///   If any error occurs while communicating with the DeepL API, including a rejected date range, a
+    ///   <see cref="DeepLException" /> or a derived class will be thrown.
+    /// </exception>
     Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
           string startDate,
           string endDate,
@@ -312,18 +359,37 @@ namespace DeepL {
           CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///   Retrieves usage per source and target language pair in the date range (both days inclusive, UTC).
-    ///   Paginated: pass <see cref="LanguagePairUsageReport.NextPage" /> as <paramref name="page" /> for the next page.
+    ///   Retrieves usage statistics per source and target language pair within the given date range. Results are
+    ///   paginated; pass the <see cref="LanguagePairUsageReport.NextPage" /> value of a report as
+    ///   <paramref name="page" /> to retrieve the following page. Accounts without language pair-level data get an
+    ///   empty <see cref="LanguagePairUsageReport.LanguagePairUsages" />.
     /// </summary>
-    /// <param name="startDate">Start date as <c>yyyy-MM-dd</c>. At most 63 days back, not in the future.</param>
-    /// <param name="endDate">End date as <c>yyyy-MM-dd</c>.</param>
-    /// <param name="groupBy">Grouping as the raw API value, e.g. <c>"key"</c>; null is not sent.</param>
-    /// <param name="aggregateBy">Aggregation as the raw API value, e.g. <c>"day"</c>; null is not sent.</param>
+    /// <param name="startDate">
+    ///   Start date of the report as a <c>yyyy-MM-dd</c> string, a UTC calendar day. The API includes both the start
+    ///   and the end day. It must not be after the current UTC day and at most 63 days before it. Otherwise the API
+    ///   rejects the range.
+    /// </param>
+    /// <param name="endDate">
+    ///   End date of the report as a <c>yyyy-MM-dd</c> string. Usage data is available up to the previous UTC day.
+    /// </param>
+    /// <param name="groupBy">
+    ///   Grouping of the usage as the API value, a comma-separated list such as <c>"key"</c>. It is sent as given, so
+    ///   values that <see cref="LanguagePairUsageGroupBy" /> does not have can be used; <c>null</c> is not sent.
+    /// </param>
+    /// <param name="aggregateBy">
+    ///   Aggregation of the usage as the API value, for example <c>"period"</c> or <c>"day"</c>. It is sent as given,
+    ///   so values that <see cref="CustomTagUsageAggregateBy" /> does not have can be used; <c>null</c> is not sent.
+    /// </param>
     /// <param name="page">Optional page number to retrieve.</param>
     /// <param name="cancellationToken">The cancellation token to cancel operation.</param>
     /// <returns><see cref="LanguagePairUsageReport" /> containing the usage statistics.</returns>
-    /// <exception cref="ArgumentException">If a date is not in <c>yyyy-MM-dd</c> format.</exception>
-    /// <exception cref="DeepLException">If the API call fails, including a rejected date range.</exception>
+    /// <exception cref="ArgumentException">
+    ///   If <paramref name="startDate" /> or <paramref name="endDate" /> is not a <c>yyyy-MM-dd</c> date.
+    /// </exception>
+    /// <exception cref="DeepLException">
+    ///   If any error occurs while communicating with the DeepL API, including a rejected date range, a
+    ///   <see cref="DeepLException" /> or a derived class will be thrown.
+    /// </exception>
     Task<LanguagePairUsageReport> GetLanguagePairUsageAnalyticsAsync(
           string startDate,
           string endDate,

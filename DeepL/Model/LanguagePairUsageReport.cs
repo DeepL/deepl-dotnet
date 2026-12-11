@@ -26,7 +26,10 @@ namespace DeepL.Model {
       LanguagePairUsages = languagePairUsages ?? Array.Empty<LanguagePairUsage>();
     }
 
-    /// <summary>Dimensions the usage is grouped by, e.g. <c>key</c>; empty if ungrouped.</summary>
+    /// <summary>
+    ///   Dimensions the usage is grouped by, as the API returns them, for example <c>key</c>; empty if the request had
+    ///   no grouping.
+    /// </summary>
     [JsonPropertyName("group_by")]
     [JsonConverter(typeof(LenientStringArrayConverter))]
     public string[] GroupBy { get; }
@@ -51,7 +54,10 @@ namespace DeepL.Model {
     [JsonConverter(typeof(LenientNullableIntConverter))]
     public int? NextPage { get; }
 
-    /// <summary>Usage entries per language pair (and per API key and day, if requested); empty if none.</summary>
+    /// <summary>
+    ///   Usage entries per language pair (and per API key and day, depending on the request); empty if there are none
+    ///   or the account has no language pair-level data.
+    /// </summary>
     [JsonPropertyName("language_pair_usages")]
     [JsonConverter(typeof(LenientArrayConverter<LanguagePairUsage>))]
     public LanguagePairUsage[] LanguagePairUsages { get; }
@@ -86,17 +92,25 @@ namespace DeepL.Model {
     [JsonConverter(typeof(LenientStringConverter))]
     public string TargetLanguage { get; }
 
-    /// <summary>Masked API key if grouped by key, otherwise null; <c>-</c> for deleted keys.</summary>
+    /// <summary>
+    ///   Masked API key when grouped by <see cref="LanguagePairUsageGroupBy.Key" />, otherwise null. <c>-</c> for keys
+    ///   that are no longer on the account.
+    /// </summary>
     [JsonPropertyName("api_key")]
     [JsonConverter(typeof(LenientStringConverter))]
     public string? ApiKey { get; }
 
-    /// <summary>API key label if grouped by key, otherwise null; <c>unknown</c> for deleted keys.</summary>
+    /// <summary>
+    ///   Label of the API key when grouped by <see cref="LanguagePairUsageGroupBy.Key" />, otherwise null.
+    ///   <c>unknown</c> for keys that are no longer on the account.
+    /// </summary>
     [JsonPropertyName("api_key_label")]
     [JsonConverter(typeof(LenientStringConverter))]
     public string? ApiKeyLabel { get; }
 
-    /// <summary>Day of the usage in UTC if aggregated by day, otherwise null.</summary>
+    /// <summary>
+    ///   Day of the usage, in UTC, when aggregated by <see cref="CustomTagUsageAggregateBy.Day" />, otherwise null.
+    /// </summary>
     [JsonPropertyName("usage_date")]
     [JsonConverter(typeof(LenientNullableDateTimeConverter))]
     public DateTime? UsageDate { get; }

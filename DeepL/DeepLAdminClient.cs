@@ -457,7 +457,9 @@ namespace DeepL {
 
     /// <summary>Class used for JSON-deserialization of <c>GET /v2/admin/analytics/language-pairs</c> results.</summary>
     private readonly struct LanguagePairUsageReportResult {
-      /// <summary>Initializes a new instance of <see cref="LanguagePairUsageReportResult" />.</summary>
+      /// <summary>
+      ///   Initializes a new instance of <see cref="LanguagePairUsageReportResult" />, used for JSON deserialization.
+      /// </summary>
       [JsonConstructor]
       public LanguagePairUsageReportResult(LanguagePairUsageReport? languagePairUsageReport) {
         LanguagePairUsageReport =
