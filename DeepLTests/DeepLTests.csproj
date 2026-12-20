@@ -42,7 +42,7 @@
        referenced here to reach the test output. -->
   <ItemGroup Condition="'$(DeepLLibraryFramework)' == 'netstandard2.0' And '$(TargetFrameworkIdentifier)' == '.NETCoreApp'">
     <PackageReference Include="System.Text.Json" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
