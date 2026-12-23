@@ -477,11 +477,20 @@ unknown status keeps polling, pass a `TimeSpan` timeout to `TranslateDocumentWai
 - `GlossaryIds`:  same as in [Text translation options](#text-translation-options), except that the source
   language is required.
 - `StyleRule`:  same as in [Text translation options](#text-translation-options).
-- `StyleProfile`:  same as in [Text translation options](#text-translation-options), except that
-  `CustomInstructions` does not exist for documents. An unknown style profile is not rejected at upload: the
+- `StyleProfile`:  same as in [Text translation options](#text-translation-options); the API also rejects it
+  together with `TranslationMemoryIds`. An unknown style profile is not rejected at upload: the
   translation fails with a `DocumentTranslationException` whose message contains `Style profile not found.`.
-- `TranslationMemory`:  same as in [Text translation options](#text-translation-options).
-- `TranslationMemoryThreshold`:  same as in [Text translation options](#text-translation-options).
+- `TranslationMemory`:  same as in [Text translation options](#text-translation-options). The API rejects it
+  together with `TranslationMemoryIds`.
+- `TranslationMemoryIds`: a `List<string>` of up to 5 translation memories to use: their IDs, or
+  `TranslationMemoryInfo` objects, which convert to their IDs. Each segment is compared against all of them and the
+  best match is applied; the order does not set a priority. The API leaves out translation memories that it cannot
+  use, without an error. An empty list is not sent; a `null` entry throws an `ArgumentNullException`.
+- `TranslationMemoryThreshold`:  same as in [Text translation options](#text-translation-options). It requires
+  `TranslationMemory` or a non-empty `TranslationMemoryIds` and applies to every listed translation memory.
+- `CustomInstructions`: a `List<string>` of up to 10 instructions (each at most 300 characters) to customize the
+  translation, for example `"Use a friendly, diplomatic tone"`. An empty list is not sent; a `null` entry throws an
+  `ArgumentNullException`. The API rejects it together with `StyleProfile`.
 - `Filename`: the name of the input file sent with the upload; its extension determines the file type. Required by
   the `Stream` overloads without an `inputFileName` argument; the `FileInfo` overloads send it instead of the file's
   name if set, and the overloads with an `inputFileName` argument ignore it.
@@ -1332,8 +1341,9 @@ foreach (var match in result.Customizations?.TranslationMemoryMatches ?? new Tra
 ```
 
 Translation memories are also supported for document translation. Set the
-`TranslationMemory` property (and optionally `TranslationMemoryThreshold`), or
-construct `DocumentTranslateOptions` using a `TranslationMemoryInfo` object:
+`TranslationMemory` property or the `TranslationMemoryIds` list (and optionally
+`TranslationMemoryThreshold`), or construct `DocumentTranslateOptions` using a
+`TranslationMemoryInfo` object:
 
 ```c#
 await client.TranslateDocumentAsync(

@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Added `DocumentTranslateOptions.TranslationMemoryIds` (up to 5 translation memories, sent comma-joined as
+  `translation_memory_ids`) and `DocumentTranslateOptions.CustomInstructions` (sent as a JSON array in
+  `custom_instructions`). Empty lists are not sent; a `null` entry throws an `ArgumentNullException`.
+  `TranslationMemoryThreshold` now also works with a non-empty `TranslationMemoryIds` instead of `TranslationMemory`.
 
 ## [2.1.0] - 2026-12-11
 ### Added

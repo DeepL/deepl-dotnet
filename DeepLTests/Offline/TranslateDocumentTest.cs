@@ -9,6 +9,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using DeepL;
@@ -723,6 +724,7 @@ namespace DeepLTests.Offline {
         new DocumentTranslateOptions { StyleRule = id },
         new DocumentTranslateOptions { StyleProfile = id },
         new DocumentTranslateOptions { TranslationMemory = id },
+        new DocumentTranslateOptions { TranslationMemoryIds = { "tm1", id } },
       };
       foreach (var option in options) {
         await Assert.ThrowsAsync<ArgumentException>(() => client.TranslateDocumentUploadAsync(Text("hello"), "a.txt", "EN", "DE", option));
@@ -741,6 +743,90 @@ namespace DeepLTests.Offline {
       var options = new DocumentTranslateOptions { TranslationMemory = "tm1", TranslationMemoryThreshold = 101 };
       await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
             () => CreateClient().TranslateDocumentUploadAsync(Text("hello"), "a.txt", null, "DE", options));
+    }
+
+    private static readonly string[] Instructions = { "Use a friendly, \"diplomatic\" tone", "Écris brièvement" };
+
+    private static DocumentTranslateOptions TranslationMemoryIdsAndCustomInstructions() {
+      var translationMemory = new TranslationMemoryInfo("tm2", "n", "en", new[] { "de" }, 1);
+      var options = new DocumentTranslateOptions { CustomInstructions = Instructions.ToList() };
+      options.TranslationMemoryIds.Add("tm1");
+      options.TranslationMemoryIds.Add(((string)translationMemory)!);
+      return options;
+    }
+
+    private MockedRequest ExpectTranslationMemoryIdsAndCustomInstructions() =>
+          Expect(HttpMethod.Post, "v2/document")
+                .With(
+                      request => {
+                        var parts = MultipartParts(request);
+                        var ids = parts.Where(part => part.Name == "translation_memory_ids").ToArray();
+                        var instructions = parts.Where(part => part.Name == "custom_instructions").ToArray();
+                        return ids.Length == 1 && ids[0].Value == "tm1,tm2" && instructions.Length == 1 &&
+                               JsonSerializer.Deserialize<string[]>(instructions[0].Value)!.SequenceEqual(Instructions);
+                      });
+
+    [Fact]
+    public async Task SendsTranslationMemoryIdsAndCustomInstructions() {
+      ExpectTranslationMemoryIdsAndCustomInstructions().RespondJson(HandleReply);
+      await CreateClient().TranslateDocumentUploadAsync(
+            Text("hello"),
+            "a.txt",
+            null,
+            "DE",
+            TranslationMemoryIdsAndCustomInstructions());
+    }
+
+    [Fact]
+    public async Task SendsTranslationMemoryIdsAndCustomInstructionsWhenTranslatingADocument() {
+      ExpectTranslationMemoryIdsAndCustomInstructions().RespondJson(HandleReply);
+      ExpectForm(HttpMethod.Post, "v2/document/d1", ("document_key", "k1"))
+            .RespondJson("{\"document_id\":\"d1\",\"status\":\"done\"}");
+      ExpectForm(HttpMethod.Post, "v2/document/d1/result", ("document_key", "k1")).Respond("text/plain", "hallo");
+      using var output = new MemoryStream();
+      await CreateClient().TranslateDocumentAsync(
+            Text("hello"),
+            "a.txt",
+            output,
+            null,
+            "DE",
+            TranslationMemoryIdsAndCustomInstructions());
+    }
+
+    [Fact]
+    public Task SendsThresholdWithOnlyTranslationMemoryIds() =>
+          Upload(
+                new DocumentTranslateOptions { TranslationMemoryIds = { "tm1" }, TranslationMemoryThreshold = 90 },
+                ("translation_memory_ids", null, "tm1"),
+                ("translation_memory_threshold", null, "90"));
+
+    [Fact]
+    public Task OmitsEmptyTranslationMemoryIdsAndCustomInstructions() =>
+          Upload(
+                new DocumentTranslateOptions {
+                  TranslationMemoryIds = new List<string>(), CustomInstructions = new List<string>()
+                });
+
+    [Fact]
+    public async Task ThrowsArgumentExceptionForThresholdWithEmptyTranslationMemoryIds() {
+      var options = new DocumentTranslateOptions {
+        TranslationMemoryIds = new List<string>(), TranslationMemoryThreshold = 80
+      };
+      await Assert.ThrowsAsync<ArgumentException>(
+            () => CreateClient().TranslateDocumentUploadAsync(Text("hello"), "a.txt", null, "DE", options));
+    }
+
+    [Fact]
+    public async Task ThrowsArgumentNullExceptionForNullTranslationMemoryIdsOrCustomInstructionsEntry() {
+      var client = CreateClient();
+      var options = new[] {
+        new DocumentTranslateOptions { TranslationMemoryIds = { "tm1", null! } },
+        new DocumentTranslateOptions { CustomInstructions = { "Be brief", null! } },
+      };
+      foreach (var option in options) {
+        await Assert.ThrowsAsync<ArgumentNullException>(
+              () => client.TranslateDocumentUploadAsync(Text("hello"), "a.txt", null, "DE", option));
+      }
     }
   }
 }

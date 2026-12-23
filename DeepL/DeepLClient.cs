@@ -416,9 +416,27 @@ namespace DeepL {
         bodyParams.Add(("formality", options.FormalityValue));
       }
 
+      var hasTranslationMemoryIds = options?.TranslationMemoryIds?.Count > 0;
+      if (hasTranslationMemoryIds) {
+        var ids = Argument.NoNullEntries(options!.TranslationMemoryIds, nameof(options.TranslationMemoryIds));
+        if (ids.Any(string.IsNullOrWhiteSpace)) {
+          throw new ArgumentException(
+                "TranslationMemoryIds must not contain empty or whitespace-only IDs",
+                nameof(options.TranslationMemoryIds));
+        }
+
+        bodyParams.Add(("translation_memory_ids", string.Join(",", ids)));
+      }
+
+      if (options?.CustomInstructions?.Count > 0) {
+        // A JSON array, not comma-joined: an instruction can contain a comma.
+        var instructions = Argument.NoNullEntries(options.CustomInstructions, nameof(options.CustomInstructions));
+        bodyParams.Add(("custom_instructions", JsonSerializer.Serialize(instructions)));
+      }
+
       if (options?.TranslationMemoryThreshold != null) {
-        if (options.TranslationMemory == null) {
-          throw new ArgumentException("TranslationMemoryThreshold requires TranslationMemory");
+        if (options.TranslationMemory == null && !hasTranslationMemoryIds) {
+          throw new ArgumentException("TranslationMemoryThreshold requires TranslationMemory or TranslationMemoryIds");
         }
 
         if (options.TranslationMemoryThreshold.Value < 0 || options.TranslationMemoryThreshold.Value > 100) {

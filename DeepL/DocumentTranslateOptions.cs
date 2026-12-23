@@ -123,17 +123,42 @@ namespace DeepL {
     ///   converts to its ID. The style profile applies its glossaries, style rules and translation memories through
     ///   one ID.
     /// </summary>
-    /// <remarks>The API rejects combining it with glossaries, style rules or translation memories.</remarks>
+    /// <remarks>
+    ///   The API rejects combining it with glossaries, style rules, translation memories or custom instructions.
+    /// </remarks>
     public string? StyleProfile { get; set; }
 
     /// <summary>
     ///   Specifies a translation memory to use with the translation: its ID, or a <see cref="TranslationMemoryInfo" />,
     ///   which converts to its ID.
     /// </summary>
+    /// <remarks>The API rejects combining it with <see cref="TranslationMemoryIds" />.</remarks>
     public string? TranslationMemory { get; set; }
 
-    /// <summary>Specifies the minimum similarity threshold for translation memory matches (0-100).</summary>
+    /// <summary>
+    ///   Specifies multiple translation memories to use with the translation (maximum of 5): their IDs, or
+    ///   <see cref="TranslationMemoryInfo" /> objects, which convert to their IDs. Each segment is compared against all
+    ///   of them and the best match is applied; the order of the list does not set a priority. The API leaves out
+    ///   translation memories that it cannot use, without an error. An empty list is not sent. An entry must not be
+    ///   <c>null</c>.
+    /// </summary>
+    /// <remarks>The API rejects combining it with <see cref="TranslationMemory" /> or <see cref="StyleProfile" />.</remarks>
+    public List<string> TranslationMemoryIds { get; set; } = new List<string>();
+
+    /// <summary>
+    ///   Specifies the minimum similarity threshold for translation memory matches (0-100). It applies to
+    ///   <see cref="TranslationMemory" /> or to every entry of <see cref="TranslationMemoryIds" />, one of which must
+    ///   be set.
+    /// </summary>
     public int? TranslationMemoryThreshold { get; set; }
+
+    /// <summary>
+    ///   Specifies instructions to customize the translation behavior, for example "Use a friendly, diplomatic tone".
+    ///   The API accepts up to 10 instructions with a maximum of 300 characters each. An empty list is not sent. An
+    ///   entry must not be <c>null</c>.
+    /// </summary>
+    /// <remarks>The API rejects combining it with <see cref="StyleProfile" />.</remarks>
+    public List<string> CustomInstructions { get; set; } = new List<string>();
 
     /// <summary>
     ///   File extension of desired format of translated file, for example: docx. If unspecified, by default the
