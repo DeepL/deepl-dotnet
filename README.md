@@ -2,7 +2,6 @@
 
 [![NuGet](https://img.shields.io/nuget/v/deepl.net.svg)](https://www.nuget.org/packages/DeepL.net/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blueviolet.svg)](https://github.com/DeepL/deepl-dotnet/blob/main/LICENSE)
-[![.NET](https://github.com/DeepL/deepl-dotnet/actions/workflows/build_default.yml/badge.svg)](https://github.com/DeepL/deepl-dotnet/actions/workflows/build_default.yml)
 
 The [DeepL API](https://www.deepl.com/docs-api?utm_source=github&utm_medium=github-dotnet-readme) is a language
 AI API that allows other computer programs to send texts and documents to DeepL's servers and receive
