@@ -23,9 +23,11 @@ namespace DeepLTests.RealApi {
       File.WriteAllText(path, ExampleText);
       string? exampleDocumentId = null;
       try {
-        var job = await client.ImportExampleDocumentFromFilepathAsync(
-              path,
-              new ImportExampleDocumentOptions { DisplayName = name, Timeout = RealApiHelpers.JobTimeout });
+        var job = await RealApiHelpers.RetryWhileQuotaExceeded(
+              () => client.ImportExampleDocumentFromFilepathAsync(
+                    path,
+                    new ImportExampleDocumentOptions { DisplayName = name, Timeout = RealApiHelpers.JobTimeout }),
+              () => RealApiHelpers.DeleteStaleExampleDocuments(client));
         exampleDocumentId = job.ExampleDocumentId;
         Assert.Equal(ExampleDocumentJobStatus.Completed, job.Status);
         Assert.NotEmpty(exampleDocumentId!);

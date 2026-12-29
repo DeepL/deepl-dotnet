@@ -25,10 +25,12 @@ namespace DeepLTests.RealApi {
       var name = RealApiHelpers.GetUniqueName("translation-memory");
       string? translationMemoryId = null;
       try {
-        var created = await client.CreateTranslationMemoryImportAsync(
-              "example.tmx",
-              Encoding.UTF8.GetByteCount(ExampleTmx),
-              displayName: name);
+        var created = await RealApiHelpers.RetryWhileQuotaExceeded(
+              () => client.CreateTranslationMemoryImportAsync(
+                    "example.tmx",
+                    Encoding.UTF8.GetByteCount(ExampleTmx),
+                    displayName: name),
+              () => RealApiHelpers.DeleteStaleTranslationMemories(client));
         Assert.NotEmpty(created.JobId);
         Assert.NotEmpty(created.UploadUrl);
 
