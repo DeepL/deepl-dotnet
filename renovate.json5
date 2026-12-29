@@ -6,17 +6,36 @@
   extends: [
     "local>deepl-org/deepl/backend/oss-client-libs/ci-libs-for-client-libraries:renovate-client-libraries.json5",
   ],
+  // NuGet has no dev dependency type, so these rules scope by path: the test
+  // project is not part of the published DeepL.net package.
+  //
+  // Test project updates never share a group with the library's dependencies.
+  // Renovate merges a group only if every update in it may be merged, but it
+  // takes autoApprove from just one of them, so a mixed group (such as the
+  // dotnet monorepo group of config:recommended) could approve a runtime major.
   packageRules: [
     {
-      // NuGet has no dev dependency type, so scope by path: the test project
-      // is not part of the published DeepL.net package.
-      description: "The test project is not published, non-major updates merge when CI is green",
+      description: "The test project is not published, the bot merges any update to it when CI is green",
+      matchFileNames: ["DeepLTests/**"],
+      matchUpdateTypes: ["major", "replacement", "minor", "patch"],
+      automerge: true,
+      autoApprove: true,
+      labels: ["renovatebot", "automerge"],
+      minimumReleaseAgeBehaviour: "timestamp-optional",
+    },
+    {
+      description: "One MR for non-major updates of the test project",
       matchFileNames: ["DeepLTests/**"],
       matchUpdateTypes: ["minor", "patch"],
       groupName: "dev dependencies",
-      addLabels: ["automerge"],
-      automerge: true,
-      autoApprove: true,
+    },
+    {
+      description: "One MR for each major or replacement in the test project, on a branch of its own so it is never merged with the same update of the library",
+      matchFileNames: ["DeepLTests/**"],
+      matchUpdateTypes: ["major", "replacement"],
+      groupName: null,
+      additionalBranchPrefix: "tests-",
+      commitMessageSuffix: "in tests",
     },
     {
       description: "The tests target net462; xunit.runner.visualstudio 3.x and later need net472",
